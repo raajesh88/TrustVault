@@ -6,9 +6,9 @@ import MongoStore from 'connect-mongo';
 import mongoose from 'mongoose';
 import env from './config/env.js';
 import { rejectNoSqlInjection } from './middleware/sanitize.js';
-import { apiLimiter } from './middleware/rateLimit.js';
+import { createApiLimiter } from './middleware/rateLimit.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
-import authRoutes from './routes/authRoutes.js';
+import { createAuthRouter } from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import documentRoutes from './routes/documentRoutes.js';
 import auditRoutes from './routes/auditRoutes.js';
@@ -88,13 +88,13 @@ export function createApp() {
     })
   );
 
-  app.use('/api', apiLimiter);
+  app.use('/api', createApiLimiter());
 
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'ok', service: 'trustvault-api' });
   });
 
-  app.use('/api/auth', authRoutes);
+  app.use('/api/auth', createAuthRouter());
   app.use('/api/users', userRoutes);
   app.use('/api/documents', documentRoutes);
   app.use('/api/audit', auditRoutes);

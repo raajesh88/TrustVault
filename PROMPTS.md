@@ -104,4 +104,15 @@ This log records genuine engineering milestones, AI-assisted outputs, issues dis
   2. Preview errors returned from `/api/documents/:id/view` arrive as `Blob` payloads when Axios uses `responseType: 'blob'`, which would display a generic message unless parsed back from JSON.
 - **What I changed manually:** Replaced `csrfTokenPresent()` with `getCsrfTokenValue()` imported from `services/api.js`, added `Blob` JSON error decoding inside `DocumentViewerModal.jsx`, and verified clean Vite production bundling (`npm run build`) and `oxlint` (`0` errors).
 - **Why I changed it:** Ensures pre-auth CSRF tokens are always refreshed before login/register, surfaces clear server-side revocation/403 messages in the viewer UI, and keeps all session state strictly in HTTP-only cookies and React memory.
-- **Git commit:** Committed on `main` as `"Build React frontend and dashboard"` (see `git log` for hash).
+- **Git commit:** `095b103` (`Build React frontend and dashboard`)
+
+---
+
+## Entry 9 — Comprehensive Security Test Suite & Rate-Limiter Isolation Fix
+- **Date:** 2026-12-07
+- **Prompt given to AI:** Add `tests/security.test.js` covering expired MongoDB sessions, CORS origin rejection, brute-force rate limiting, DOCX OOXML signature verification, live dashboard statistics, and profile role escalation protection, then run the full test suite.
+- **What the AI generated:** Created `tests/security.test.js` and updated `middleware/rateLimit.js` with dynamic limit callbacks.
+- **What was incorrect or incomplete:** On the first full test run (`task-214`), `enforces brute-force rate limiting on authentication endpoints` failed (`expected 429 to be 401`) because `authLimiter` was still a module-level singleton storing request counts across prior tests in the same file.
+- **What I changed manually:** Refactored `middleware/rateLimit.js` (`createAuthLimiter`, `createApiLimiter`) and `routes/authRoutes.js` (`createAuthRouter`) into factory functions invoked per `createApp()` instance, then re-ran `npm test`.
+- **Why I changed it:** Eliminates cross-instance rate-limit state bleed during testing while keeping per-instance Express middleware cleanly encapsulated; all 20 tests across 7 files passed after the fix.
+- **Git commit:** Committed on `main` as `"Add security tests"` (see `git log` for hash).
