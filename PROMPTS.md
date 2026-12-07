@@ -115,4 +115,16 @@ This log records genuine engineering milestones, AI-assisted outputs, issues dis
 - **What was incorrect or incomplete:** On the first full test run (`task-214`), `enforces brute-force rate limiting on authentication endpoints` failed (`expected 429 to be 401`) because `authLimiter` was still a module-level singleton storing request counts across prior tests in the same file.
 - **What I changed manually:** Refactored `middleware/rateLimit.js` (`createAuthLimiter`, `createApiLimiter`) and `routes/authRoutes.js` (`createAuthRouter`) into factory functions invoked per `createApp()` instance, then re-ran `npm test`.
 - **Why I changed it:** Eliminates cross-instance rate-limit state bleed during testing while keeping per-instance Express middleware cleanly encapsulated; all 20 tests across 7 files passed after the fix.
-- **Git commit:** Committed on `main` as `"Add security tests"` (see `git log` for hash).
+- **Git commit:** `5a1cb1c` (`Add security tests`)
+
+---
+
+## Entry 10 — Threat Model (`THREATS.md`) & Architecture Documentation (`README.md`)
+- **Date:** 2026-12-07
+- **Prompt given to AI:** Write `THREATS.md` documenting all 20 required threat scenarios with exact implemented controls, files, automated tests, and limitations (including the DBA audit-chain rewrite limitation), and create a complete `README.md`.
+- **What the AI generated:** Authored `THREATS.md` covering threats #1–#20 and `README.md` covering features, setup, environment variables, security test execution, and cloud deployment architecture.
+- **What was incorrect or incomplete:**
+  1. Verified that no unimplemented claims (such as ClamAV scanning, Redis distributed rate limiting, or external SIEM log shipping) were represented as active code—each was explicitly documented under "Remaining limitations".
+- **What I changed manually:** Reviewed every file path, route, and test name in `THREATS.md` and `README.md` against the actual codebase (`server/tests/*.test.js` and `server/middleware/*`) for 100% accuracy.
+- **Why I changed it:** Ensures zero discrepancy between security claims in documentation and verified implementation in code.
+- **Git commit:** Committed on `main` as `"Add documentation"` (see `git log` for hash).
