@@ -91,4 +91,17 @@ This log records genuine engineering milestones, AI-assisted outputs, issues dis
   2. Non-admin callers running `GET /api/audit/verify` should confirm global chain integrity without leaking other users' internal document IDs or metadata in verification issue details.
 - **What I changed manually:** Added `escapeRegex()` for search terms, enforced explicit ownership lookup returning `403` when a non-admin queries another owner's `documentId`, added `405 Method Not Allowed` handlers on all mutating audit routes (`POST`/`PUT`/`PATCH`/`DELETE`), and redacted detailed IDs from verification issue payloads for non-admin users.
 - **Why I changed it:** Prevents cross-tenant audit leakage, blocks API-level log tampering, eliminates regex DoS on audit search, and keeps hash-chain verification safe and accurate under concurrent writes.
-- **Git commit:** Committed on `main` as `"Add immutable audit logging"` (see `git log` for hash).
+- **Git commit:** `98416f4` (`Add immutable audit logging`)
+
+---
+
+## Entry 8 — Responsive SaaS Dashboard, Document Viewer & Memory-Only CSRF Handling
+- **Date:** 2026-12-07
+- **Prompt given to AI:** Build the React + Vite frontend (`DashboardLayout`, `AuthContext`, `LoginPage`, `RegisterPage`, `DashboardPage`, `MyDocumentsPage`, `SharedWithMePage`, `ShareDocumentPage`, `AuditLogsPage`, `ProfilePage`, `AdminPage`, `DocumentViewerModal`, `ConfirmModal`) using a white and dark-blue SaaS theme with zero `localStorage` token usage.
+- **What the AI generated:** Created the React Router application, Axios client with `withCredentials: true`, in-memory CSRF token interceptor, responsive sidebar layout, confirmation dialogs for destructive actions, and blob-based secure preview modal for PDFs, images, and text files.
+- **What was incorrect or incomplete:**
+  1. In the initial `AuthContext.jsx` draft, a helper `csrfTokenPresent()` returned a hardcoded truthy expression instead of checking `getCsrfTokenValue()`.
+  2. Preview errors returned from `/api/documents/:id/view` arrive as `Blob` payloads when Axios uses `responseType: 'blob'`, which would display a generic message unless parsed back from JSON.
+- **What I changed manually:** Replaced `csrfTokenPresent()` with `getCsrfTokenValue()` imported from `services/api.js`, added `Blob` JSON error decoding inside `DocumentViewerModal.jsx`, and verified clean Vite production bundling (`npm run build`) and `oxlint` (`0` errors).
+- **Why I changed it:** Ensures pre-auth CSRF tokens are always refreshed before login/register, surfaces clear server-side revocation/403 messages in the viewer UI, and keeps all session state strictly in HTTP-only cookies and React memory.
+- **Git commit:** Committed on `main` as `"Build React frontend and dashboard"` (see `git log` for hash).
