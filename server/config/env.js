@@ -1,0 +1,78 @@
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Load server/.env if present, then root .env without overriding already-set env vars
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+
+const nodeEnv = process.env.NODE_ENV || 'development';
+const isProduction = nodeEnv === 'production';
+const isTest = nodeEnv === 'test';
+
+if (isProduction) {
+  const required = ['MONGODB_URI', 'SESSION_SECRET', 'CLIENT_ORIGIN'];
+  const missing = required.filter((key) => !process.env[key]);
+  if (missing.length > 0) {
+    throw new Error(`Missing required production environment variables: ${missing.join(', ')}`);
+  }
+  if (process.env.SESSION_SECRET.length < 32) {
+    throw new Error('SESSION_SECRET must be at least 32 characters in production.');
+  }
+}
+
+const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+const env = {
+  nodeEnv,
+  isProduction,
+  isTest,
+  port: Number(process.env.PORT || 5000),
+  allowedOrigins,
+  mongodbUri: isTest
+    ? process.env.MONGODB_TEST_URI || 'mongodb://127.0.0.1:27017/trustvault_test'
+    : process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/trustvault',
+  sessionSecret:
+    process.env.SESSION_SECRET ||
+    (isTest
+      ? 'test-only-session-secret-not-for-production-use-64-chars-minimum'
+      : 'dev-only-session-secret-replace-in-env-before-any-deployment-1234'),
+  sessionTtlSeconds: Number(process.env.SESSION_TTL_SECONDS || 86400),
+  cookieName: process.env.COOKIE_NAME || 'trustvault.sid',
+  bcryptRounds: Number(process.env.BCRYPT_ROUNDS || (isTest ? 4 : 12)),
+  maxFileSizeBytes: Number(process.env.MAX_FILE_SIZE_BYTES || 10 * 1024 * 1024),
+  storageProvider: (process.env.STORAGE_PROVIDER || 'local').toLowerCase(),
+  localStoragePath: path.resolve(
+    __dirname,
+    '..',
+    process.env.LOCAL_STORAGE_PATH || './storage_private'
+  ),
+  supabase: {
+    url: process.env.SUPABASE_URL || '',
+    serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+    bucket: process.env.SUPABASE_BUCKET || 'trustvault-private',
+  },
+  s3: {
+    region: process.env.S3_REGION || 'us-east-1',
+    endpoint: process.env.S3_ENDPOINT || '',
+    accessKeyId: process.env.S3_ACCESS_KEY_ID || '',
+    secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
+    bucket: process.env.S3_BUCKET || '',
+  },
+  auditGenesisHash:
+    process.env.AUDIT_GENESIS_HASH ||
+    '0000000000000000000000000000000000000000000000000000000000000000',
+  adminSeed: {
+    name: process.env.ADMIN_SEED_NAME || 'TrustVault System Admin',
+    email: process.env.ADMIN_SEED_EMAIL || '',
+    password: process.env.ADMIN_SEED_PASSWORD || '',
+  },
+};
+
+export default env;
