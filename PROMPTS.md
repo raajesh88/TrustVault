@@ -41,4 +41,17 @@ This log records genuine engineering milestones, AI-assisted outputs, issues dis
   2. Multer middleware needed to sit strictly after `requireAuth` and `verifyCsrf` so unauthenticated or CSRF-forged uploads never buffer file payloads into server memory.
 - **What I changed manually:** Added OOXML structure inspection (`[Content_Types].xml` and `word/`) inside `detectFileSignature` for `.docx`, explicitly disallowed `.svg`/`.html`/binary payloads, configured `Document.storageKey` with `select: false`, and wired rollback cleanup to delete uploaded storage blobs if DB metadata or audit creation fails.
 - **Why I changed it:** Prevents malicious HTML/SVG/executable smuggling, avoids orphaned blobs in private object storage, and ensures internal storage keys never leak in JSON responses.
-- **Git commit:** Committed on `main` as `"Add secure document upload"` (see `git log` for hash).
+- **Git commit:** `869fd1c` (`Add secure document upload`)
+
+---
+
+## Entry 4 — Centralized Server-Side Authorization, IDOR Protection & Streaming Security
+- **Date:** 2026-12-07
+- **Prompt given to AI:** Implement centralized server-side document authorization middleware (`authorizeDocumentAccess`) and protected document endpoints (`GET /api/documents/:id`, `GET /api/documents/:id/view`, `GET /api/documents/:id/download`, `DELETE /api/documents/:id`, `GET /api/documents/shared-with-me`) enforcing all 7 authorization checks on every request.
+- **What the AI generated:** Created `middleware/authorizeDocument.js`, updated `controllers/documentController.js` and `routes/documentRoutes.js` with inline/attachment backend streaming, and added `tests/authorization.test.js` covering Gate G1.
+- **What was incorrect or incomplete:**
+  1. Viewing `.txt` or `.pdf` inline through a backend endpoint can become an XSS vector if browsers MIME-sniff responses or cache previously authorized responses after access changes.
+  2. Document deletion originally risked leaving active `Share` records dangling or deleting the `Document` row that `AuditLog` entries reference.
+- **What I changed manually:** Added `Cache-Control: no-store, no-cache, must-revalidate, private`, `X-Content-Type-Options: nosniff`, and `Content-Security-Policy: default-src 'none'; sandbox` on inline `/view` streams; changed document deletion to purge the private storage blob, deactivate all active `Share` records, and mark `status: 'deleted'` so `AuditLog` document references remain intact while all view/download/metadata endpoints immediately return `404`.
+- **Why I changed it:** Prevents IDOR attacks, MIME-sniffing XSS, browser/proxy caching of revoked documents, and broken foreign references in the immutable audit trail.
+- **Git commit:** Committed on `main` as `"Implement server-side authorization"` (see `git log` for hash).
