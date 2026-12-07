@@ -28,4 +28,17 @@ This log records genuine engineering milestones, AI-assisted outputs, issues dis
   2. Cross-site production deployments (Vercel + Render) require `SameSite=None; Secure` for HTTP-only cookies paired with a session-bound `X-CSRF-Token` synchronizer token rotated upon `req.session.regenerate(...)`.
 - **What I changed manually:** Added pre-hooks on `AuditLog` blocking all mutation/deletion queries, bound `csrfToken` to `req.session` with `crypto.timingSafeEqual` verification and rotation on login, and enforced strict Zod `.strict()` schemas so `role` cannot be injected during registration.
 - **Why I changed it:** Prevents privilege escalation during signup, session fixation on login, cross-site CSRF on authenticated endpoints, and accidental application-level edits to audit records.
-- **Git commit:** Committed on `main` as `"Implement database models and authentication"` (see `git log` for hash).
+- **Git commit:** `6f53167` (`Implement database models and authentication`)
+
+---
+
+## Entry 3 — Secure Upload Validation, Magic-Byte Checks & Private Storage
+- **Date:** 2026-12-07
+- **Prompt given to AI:** Implement secure document upload (`POST /api/documents/upload`), extension + MIME + magic-byte signature validation, filename sanitization against path traversal, server-side UUID storage keys, and a private object storage abstraction (`supabase`, `s3`, and non-public `local` for dev/tests).
+- **What the AI generated:** Created `utils/fileValidation.js`, `services/storageService.js`, `middleware/upload.js`, `controllers/documentController.js`, `routes/documentRoutes.js`, and `tests/upload.test.js`.
+- **What was incorrect or incomplete:**
+  1. Checking only `PK\x03\x04` for `.docx` would have accepted any arbitrary `.zip` file renamed to `.docx`.
+  2. Multer middleware needed to sit strictly after `requireAuth` and `verifyCsrf` so unauthenticated or CSRF-forged uploads never buffer file payloads into server memory.
+- **What I changed manually:** Added OOXML structure inspection (`[Content_Types].xml` and `word/`) inside `detectFileSignature` for `.docx`, explicitly disallowed `.svg`/`.html`/binary payloads, configured `Document.storageKey` with `select: false`, and wired rollback cleanup to delete uploaded storage blobs if DB metadata or audit creation fails.
+- **Why I changed it:** Prevents malicious HTML/SVG/executable smuggling, avoids orphaned blobs in private object storage, and ensures internal storage keys never leak in JSON responses.
+- **Git commit:** Committed on `main` as `"Add secure document upload"` (see `git log` for hash).

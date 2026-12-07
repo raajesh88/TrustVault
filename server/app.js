@@ -10,6 +10,7 @@ import { apiLimiter } from './middleware/rateLimit.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
+import documentRoutes from './routes/documentRoutes.js';
 
 export function createApp() {
   const app = express();
@@ -92,6 +93,7 @@ export function createApp() {
 
   app.use('/api/auth', authRoutes);
   app.use('/api/users', userRoutes);
+  app.use('/api/documents', documentRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
