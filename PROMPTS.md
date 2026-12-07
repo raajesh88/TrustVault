@@ -54,4 +54,16 @@ This log records genuine engineering milestones, AI-assisted outputs, issues dis
   2. Document deletion originally risked leaving active `Share` records dangling or deleting the `Document` row that `AuditLog` entries reference.
 - **What I changed manually:** Added `Cache-Control: no-store, no-cache, must-revalidate, private`, `X-Content-Type-Options: nosniff`, and `Content-Security-Policy: default-src 'none'; sandbox` on inline `/view` streams; changed document deletion to purge the private storage blob, deactivate all active `Share` records, and mark `status: 'deleted'` so `AuditLog` document references remain intact while all view/download/metadata endpoints immediately return `404`.
 - **Why I changed it:** Prevents IDOR attacks, MIME-sniffing XSS, browser/proxy caching of revoked documents, and broken foreign references in the immutable audit trail.
-- **Git commit:** Committed on `main` as `"Implement server-side authorization"` (see `git log` for hash).
+- **Git commit:** `fa7d685` (`Implement server-side authorization`)
+
+---
+
+## Entry 5 — Document Sharing, Permission Levels (VIEW vs DOWNLOAD) & Partial Unique Index
+- **Date:** 2026-12-07
+- **Prompt given to AI:** Implement owner-only document sharing (`POST /api/documents/:id/share`, `GET /api/documents/:id/shares`, `PATCH /api/documents/:documentId/shares/:shareId`), recipient validation, duplicate active share prevention, and strict `VIEW` vs `DOWNLOAD` enforcement.
+- **What the AI generated:** Created `controllers/shareController.js`, wired share routes in `routes/documentRoutes.js`, and added `tests/sharing.test.js` testing Gate G3 (`VIEW` blocks `/download` with 403 while `DOWNLOAD` permits both).
+- **What was incorrect or incomplete:**
+  1. Checking for duplicate active shares only in application code (`Share.findOne`) can race under concurrent share requests; furthermore, once a share is revoked (`isActive: false`), the owner must still be able to re-share the document with the same recipient later.
+- **What I changed manually:** Relied on the MongoDB unique partial index `{ documentId: 1, recipientId: 1 }` with `partialFilterExpression: { isActive: true }` in `models/Share.js`, validated non-self recipients via DB lookup, and rolled back the created `Share` document if audit-log creation fails.
+- **Why I changed it:** Prevents race-condition duplicate active shares while preserving historical revoked share records and supporting re-sharing after revocation.
+- **Git commit:** Committed on `main` as `"Add document sharing"` (see `git log` for hash).

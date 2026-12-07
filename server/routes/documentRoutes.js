@@ -8,6 +8,11 @@ import {
   uploadDocument,
   viewDocument,
 } from '../controllers/documentController.js';
+import {
+  listDocumentShares,
+  shareDocument,
+  updateSharePermission,
+} from '../controllers/shareController.js';
 import { requireAuth } from '../middleware/auth.js';
 import { authorizeDocumentAccess, DOC_OPERATIONS } from '../middleware/authorizeDocument.js';
 import { verifyCsrf } from '../middleware/csrf.js';
@@ -40,6 +45,27 @@ router.delete(
     selectStorageKey: true,
   }),
   deleteDocument
+);
+
+router.post(
+  '/:id/share',
+  verifyCsrf,
+  authorizeDocumentAccess(DOC_OPERATIONS.OWNER_MANAGE, { allowAdminOverride: false }),
+  shareDocument
+);
+router.get(
+  '/:id/shares',
+  authorizeDocumentAccess(DOC_OPERATIONS.OWNER_MANAGE, { allowAdminOverride: true }),
+  listDocumentShares
+);
+router.patch(
+  '/:documentId/shares/:shareId',
+  verifyCsrf,
+  authorizeDocumentAccess(DOC_OPERATIONS.OWNER_MANAGE, {
+    paramName: 'documentId',
+    allowAdminOverride: false,
+  }),
+  updateSharePermission
 );
 
 export default router;
