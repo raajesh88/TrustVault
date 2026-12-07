@@ -3,6 +3,12 @@ import { connectDB } from './config/db.js';
 import { createApp } from './app.js';
 
 async function startServer() {
+  if (env.isProduction && env.storageProvider === 'local') {
+    console.warn(
+      'WARNING: STORAGE_PROVIDER=local is ephemeral on PaaS hosts. Configure supabase or s3 for persistent private storage.'
+    );
+  }
+
   await connectDB();
   const app = createApp();
   app.listen(env.port, () => {

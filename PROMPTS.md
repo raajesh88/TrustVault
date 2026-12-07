@@ -127,4 +127,16 @@ This log records genuine engineering milestones, AI-assisted outputs, issues dis
   1. Verified that no unimplemented claims (such as ClamAV scanning, Redis distributed rate limiting, or external SIEM log shipping) were represented as active code—each was explicitly documented under "Remaining limitations".
 - **What I changed manually:** Reviewed every file path, route, and test name in `THREATS.md` and `README.md` against the actual codebase (`server/tests/*.test.js` and `server/middleware/*`) for 100% accuracy.
 - **Why I changed it:** Ensures zero discrepancy between security claims in documentation and verified implementation in code.
-- **Git commit:** Committed on `main` as `"Add documentation"` (see `git log` for hash).
+- **Git commit:** `43d0fbb` (`Add documentation`)
+
+---
+
+## Entry 11 — Deployment Configuration & Final Verification
+- **Date:** 2026-12-07
+- **Prompt given to AI:** Add production deployment configuration files (`client/vercel.json`, `render.yaml`), verify production environment validation, synchronize MongoDB indexes, and run final backend security tests and frontend build/lint checks.
+- **What the AI generated:** Created `client/vercel.json` (SPA rewrites and static security headers) and `render.yaml`, added an ephemeral-storage production startup warning in `server/server.js`, and executed `init:indexes`, `npm test`, `npm run build`, and `npm run lint`.
+- **What was incorrect or incomplete:**
+  1. Live cloud deployment to Vercel, Render, MongoDB Atlas, and Supabase requires the project owner's personal cloud account credentials and secrets, which are intentionally excluded from Git.
+- **What I changed manually:** Documented the exact Render/Vercel/Atlas/Supabase environment setup in `README.md` and `render.yaml` (`sync: false` for secrets) without hardcoding any credentials.
+- **Why I changed it:** Guarantees zero secret exposure in source control while making cloud deployment repeatable and production-ready.
+- **Git commit:** Committed on `main` as `"Prepare deployment"` (see `git log` for hash).
