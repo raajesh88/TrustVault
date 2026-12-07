@@ -1,13 +1,35 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
+import session from 'express-session';
+import MongoStore from 'connect-mongo';
+import mongoose from 'mongoose';
 import env from './config/env.js';
+import { rejectNoSqlInjection } from './middleware/sanitize.js';
+import { apiLimiter } from './middleware/rateLimit.js';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import authRoutes from './routes/authRoutes.js';
+import userRoutes from './routes/userRoutes.js';
 
 export function createApp() {
   const app = express();
 
   app.set('trust proxy', 1);
-  app.use(helmet());
+  app.disable('x-powered-by');
+
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          objectSrc: ["'none'"],
+          frameAncestors: ["'self'", ...env.allowedOrigins],
+        },
+      },
+    })
+  );
+
   app.use(
     cors({
       origin(origin, callback) {
@@ -17,13 +39,62 @@ export function createApp() {
         return callback(new Error('Origin not allowed by CORS policy'));
       },
       credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
+      exposedHeaders: ['Content-Disposition'],
     })
   );
+
   app.use(express.json({ limit: '1mb' }));
+  app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+  app.use(rejectNoSqlInjection);
+
+  const sessionStore =
+    mongoose.connection.readyState === 1
+      ? MongoStore.create({
+          client: mongoose.connection.getClient(),
+          collectionName: 'sessions',
+          ttl: env.sessionTtlSeconds,
+          autoRemove: 'native',
+        })
+      : MongoStore.create({
+          mongoUrl: env.mongodbUri,
+          collectionName: 'sessions',
+          ttl: env.sessionTtlSeconds,
+          autoRemove: 'native',
+        });
+
+  const sameSite = process.env.COOKIE_SAMESITE || (env.isProduction ? 'none' : 'lax');
+
+  app.use(
+    session({
+      name: env.cookieName,
+      secret: env.sessionSecret,
+      store: sessionStore,
+      resave: false,
+      saveUninitialized: false,
+      rolling: false,
+      cookie: {
+        httpOnly: true,
+        secure: env.isProduction,
+        sameSite,
+        maxAge: env.sessionTtlSeconds * 1000,
+        path: '/',
+      },
+    })
+  );
+
+  app.use('/api', apiLimiter);
 
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'ok', service: 'trustvault-api' });
   });
+
+  app.use('/api/auth', authRoutes);
+  app.use('/api/users', userRoutes);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }

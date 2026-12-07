@@ -15,4 +15,17 @@ This log records genuine engineering milestones, AI-assisted outputs, issues dis
   2. The initial PowerShell dependency installation script used `$?` as an integer exit code instead of `$LASTEXITCODE`, causing a false failure exit code on Windows PowerShell 5.1.
 - **What I changed manually:** Upgraded `multer` to `^2.0.0` in `server/package.json` (`npm install multer@^2.0.0`), fixed the PowerShell check to inspect `$LASTEXITCODE`, and verified that `env.js` enforces `SESSION_SECRET` length (>= 32 chars) and required secrets only in production while keeping test/dev defaults strictly isolated from `.env`.
 - **Why I changed it:** Running `multer` 1.x introduces avoidable DoS/upload vulnerabilities in a security-sensitive document vault, and strict production env checks prevent deploying with default fallback secrets.
-- **Git commit:** Initial commit (`Initial project setup`) — recorded in git history on branch `main`.
+- **Git commit:** `590012d` (`Initial project setup`)
+
+---
+
+## Entry 2 — Database Models, Server-Side Sessions, CSRF & Authentication
+- **Date:** 2026-12-07
+- **Prompt given to AI:** Implement MongoDB Mongoose schemas (`User`, `Document`, `Share`, `AuditLog`, `AuditChainState`), server-side session storage (`connect-mongo`), bcrypt hashing, CSRF protection, rate limiting, NoSQL injection rejection, admin seed script, and authentication/profile routes.
+- **What the AI generated:** Created the five Mongoose schemas with unique/compound/partial indexes, `auth.js`, `csrf.js`, `sanitize.js`, `rateLimit.js`, `errorHandler.js`, `auditService.js`, `authController.js`, `userController.js`, `seedAdmin.js`, `initIndexes.js`, and `tests/auth.test.js`.
+- **What was incorrect or incomplete:**
+  1. Initial `AuditLog` schema needed explicit Mongoose query middleware blocking `update*`, `replaceOne`, and `delete*` hooks to reinforce immutability at the ODM layer.
+  2. Cross-site production deployments (Vercel + Render) require `SameSite=None; Secure` for HTTP-only cookies paired with a session-bound `X-CSRF-Token` synchronizer token rotated upon `req.session.regenerate(...)`.
+- **What I changed manually:** Added pre-hooks on `AuditLog` blocking all mutation/deletion queries, bound `csrfToken` to `req.session` with `crypto.timingSafeEqual` verification and rotation on login, and enforced strict Zod `.strict()` schemas so `role` cannot be injected during registration.
+- **Why I changed it:** Prevents privilege escalation during signup, session fixation on login, cross-site CSRF on authenticated endpoints, and accidental application-level edits to audit records.
+- **Git commit:** Committed on `main` as `"Implement database models and authentication"` (see `git log` for hash).
