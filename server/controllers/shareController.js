@@ -145,3 +145,51 @@ export const updateSharePermission = asyncHandler(async (req, res) => {
     share: share.toSafeJSON(),
   });
 });
+
+export const revokeShare = asyncHandler(async (req, res) => {
+  const { shareId } = req.params;
+  if (!isValidObjectId(shareId)) {
+    throw new AppError('Share record not found', 404, 'SHARE_NOT_FOUND');
+  }
+
+  const now = new Date();
+  const revoked = await Share.findOneAndUpdate(
+    {
+      _id: shareId,
+      documentId: req.document._id,
+      isActive: true,
+      revokedAt: null,
+    },
+    {
+      $set: {
+        isActive: false,
+        revokedAt: now,
+      },
+    },
+    { new: true }
+  ).populate('recipientId', 'name email');
+
+  if (!revoked) {
+    throw new AppError('Active share record not found', 404, 'SHARE_NOT_FOUND');
+  }
+
+  await appendAuditLog({
+    actorId: req.user._id,
+    action: req.docAccess.isAdminOverride
+      ? AUDIT_ACTIONS.ADMIN_ACTION
+      : AUDIT_ACTIONS.DOCUMENT_REVOKE,
+    documentId: req.document._id,
+    metadata: {
+      shareId: revoked._id.toString(),
+      recipientId: revoked.recipientId?._id?.toString(),
+      recipientEmail: revoked.recipientId?.email,
+      adminOverride: req.docAccess.isAdminOverride,
+      operation: 'DOCUMENT_REVOKE',
+    },
+  });
+
+  res.status(200).json({
+    message: 'Access revoked immediately',
+    share: revoked.toSafeJSON(),
+  });
+});

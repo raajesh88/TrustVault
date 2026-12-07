@@ -10,6 +10,7 @@ import {
 } from '../controllers/documentController.js';
 import {
   listDocumentShares,
+  revokeShare,
   shareDocument,
   updateSharePermission,
 } from '../controllers/shareController.js';
@@ -66,6 +67,15 @@ router.patch(
     allowAdminOverride: false,
   }),
   updateSharePermission
+);
+router.delete(
+  '/:documentId/shares/:shareId',
+  verifyCsrf,
+  authorizeDocumentAccess(DOC_OPERATIONS.OWNER_MANAGE, {
+    paramName: 'documentId',
+    allowAdminOverride: true,
+  }),
+  revokeShare
 );
 
 export default router;

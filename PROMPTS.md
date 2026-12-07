@@ -66,4 +66,16 @@ This log records genuine engineering milestones, AI-assisted outputs, issues dis
   1. Checking for duplicate active shares only in application code (`Share.findOne`) can race under concurrent share requests; furthermore, once a share is revoked (`isActive: false`), the owner must still be able to re-share the document with the same recipient later.
 - **What I changed manually:** Relied on the MongoDB unique partial index `{ documentId: 1, recipientId: 1 }` with `partialFilterExpression: { isActive: true }` in `models/Share.js`, validated non-self recipients via DB lookup, and rolled back the created `Share` document if audit-log creation fails.
 - **Why I changed it:** Prevents race-condition duplicate active shares while preserving historical revoked share records and supporting re-sharing after revocation.
-- **Git commit:** Committed on `main` as `"Add document sharing"` (see `git log` for hash).
+- **Git commit:** `a43c334` (`Add document sharing`)
+
+---
+
+## Entry 6 — Immediate Access Revocation & Zero-Cache Authorization Enforcement
+- **Date:** 2026-12-07
+- **Prompt given to AI:** Implement `DELETE /api/documents/:documentId/shares/:shareId` to revoke access immediately, invalidate previously accessed URLs/document IDs, audit the revocation, and verify Gate G2 and Gate G4 with automated integration tests.
+- **What the AI generated:** Added `revokeShare` in `controllers/shareController.js`, wired `DELETE /api/documents/:documentId/shares/:shareId` in `routes/documentRoutes.js`, and added `tests/revocation.test.js`.
+- **What was incorrect or incomplete:**
+  1. Revoking an already-revoked share or passing a `shareId` belonging to another document needed to be rejected atomically so duplicate `DOCUMENT_REVOKE` audit entries could never be written.
+- **What I changed manually:** Used a single atomic `Share.findOneAndUpdate({ _id: shareId, documentId: req.document._id, isActive: true, revokedAt: null }, { $set: { isActive: false, revokedAt: now } })` filter combined with `no-store` HTTP cache headers and live DB queries in `authorizeDocumentAccess`.
+- **Why I changed it:** Eliminates race conditions during concurrent revocations, ensures revocation cannot leak across documents, and guarantees zero stale permission caching.
+- **Git commit:** Committed on `main` as `"Implement immediate revocation"` (see `git log` for hash).
