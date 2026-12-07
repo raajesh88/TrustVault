@@ -2,6 +2,30 @@ import mongoose from 'mongoose';
 import env from './env.js';
 
 let transactionSupported = null;
+let listenersAttached = false;
+
+export function redactSensitiveUri(message) {
+  return String(message || 'Unknown database error').replace(
+    /(mongodb(?:\+srv)?:\/\/)([^/\s@]+)@/gi,
+    '$1[REDACTED]@'
+  );
+}
+
+function attachConnectionListeners() {
+  if (listenersAttached) return;
+  listenersAttached = true;
+
+  mongoose.connection.on('error', (err) => {
+    console.error('MongoDB connection error:', redactSensitiveUri(err?.message));
+  });
+
+  mongoose.connection.on('disconnected', () => {
+    transactionSupported = null;
+    if (!env.isTest) {
+      console.warn('MongoDB connection disconnected.');
+    }
+  });
+}
 
 /**
  * Connect to MongoDB and probe whether replica-set transactions are supported.
@@ -11,10 +35,18 @@ export async function connectDB(uri = env.mongodbUri) {
     return mongoose.connection;
   }
 
+  attachConnectionListeners();
   mongoose.set('strictQuery', true);
-  await mongoose.connect(uri, {
-    autoIndex: !env.isProduction,
-  });
+
+  try {
+    await mongoose.connect(uri, {
+      dbName: env.mongodbDbName,
+      autoIndex: !env.isProduction,
+      serverSelectionTimeoutMS: 10000,
+    });
+  } catch (err) {
+    throw new Error(`Database connection failed: ${redactSensitiveUri(err?.message)}`);
+  }
 
   try {
     const admin = mongoose.connection.db.admin();

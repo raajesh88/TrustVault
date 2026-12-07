@@ -91,7 +91,12 @@ export function createApp() {
   app.use('/api', createApiLimiter());
 
   app.get('/api/health', (_req, res) => {
-    res.status(200).json({ status: 'ok', service: 'trustvault-api' });
+    res.status(200).json({
+      status: 'ok',
+      service: 'trustvault-api',
+      database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+      databaseName: mongoose.connection.name || null,
+    });
   });
 
   app.use('/api/auth', createAuthRouter());

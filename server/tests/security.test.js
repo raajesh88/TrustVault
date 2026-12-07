@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';
 import request from 'supertest';
-import { connectDB, disconnectDB } from '../config/db.js';
+import { connectDB, disconnectDB, redactSensitiveUri } from '../config/db.js';
 import { createApp } from '../app.js';
 import User from '../models/User.js';
 import Document from '../models/Document.js';
@@ -167,5 +167,20 @@ describe('Phase 9: Additional Security Controls (Expiry, CORS, Rate Limit, Profi
     const activity = await alice.agent.get('/api/dashboard/recent-activity');
     expect(activity.status).toBe(200);
     expect(activity.body.activities.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('redacts MongoDB credentials from error strings and exposes safe health status', async () => {
+    const redacted = redactSensitiveUri(
+      'querySrv ENOTFOUND mongodb+srv://Trustvault:SuperSecret123@cluster0.abcd.mongodb.net/trustvault'
+    );
+    expect(redacted).not.toContain('SuperSecret123');
+    expect(redacted).not.toContain('Trustvault:SuperSecret123');
+    expect(redacted).toContain('mongodb+srv://[REDACTED]@');
+
+    const healthRes = await request(app).get('/api/health');
+    expect(healthRes.status).toBe(200);
+    expect(healthRes.body.database).toBe('connected');
+    expect(healthRes.body.databaseName).toBe('trustvault_test');
+    expect(JSON.stringify(healthRes.body)).not.toContain('mongodb');
   });
 });

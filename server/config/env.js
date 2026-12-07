@@ -15,6 +15,12 @@ const isTest = nodeEnv === 'test';
 
 if (isProduction) {
   const required = ['MONGODB_URI', 'SESSION_SECRET', 'CLIENT_ORIGIN'];
+  const provider = (process.env.STORAGE_PROVIDER || 'local').toLowerCase();
+  if (provider === 'supabase') {
+    required.push('SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_BUCKET');
+  } else if (provider === 's3') {
+    required.push('S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_BUCKET');
+  }
   const missing = required.filter((key) => !process.env[key]);
   if (missing.length > 0) {
     throw new Error(`Missing required production environment variables: ${missing.join(', ')}`);
@@ -38,6 +44,9 @@ const env = {
   mongodbUri: isTest
     ? process.env.MONGODB_TEST_URI || 'mongodb://127.0.0.1:27017/trustvault_test'
     : process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/trustvault',
+  mongodbDbName: isTest
+    ? process.env.MONGODB_TEST_DB_NAME || 'trustvault_test'
+    : process.env.MONGODB_DB_NAME || 'trustvault',
   sessionSecret:
     process.env.SESSION_SECRET ||
     (isTest
