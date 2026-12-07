@@ -78,4 +78,17 @@ This log records genuine engineering milestones, AI-assisted outputs, issues dis
   1. Revoking an already-revoked share or passing a `shareId` belonging to another document needed to be rejected atomically so duplicate `DOCUMENT_REVOKE` audit entries could never be written.
 - **What I changed manually:** Used a single atomic `Share.findOneAndUpdate({ _id: shareId, documentId: req.document._id, isActive: true, revokedAt: null }, { $set: { isActive: false, revokedAt: now } })` filter combined with `no-store` HTTP cache headers and live DB queries in `authorizeDocumentAccess`.
 - **Why I changed it:** Eliminates race conditions during concurrent revocations, ensures revocation cannot leak across documents, and guarantees zero stale permission caching.
-- **Git commit:** Committed on `main` as `"Implement immediate revocation"` (see `git log` for hash).
+- **Git commit:** `86ca7d4` (`Implement immediate revocation`)
+
+---
+
+## Entry 7 — Tamper-Evident Hash-Chained Audit Logging, Concurrency & Admin Isolation
+- **Date:** 2026-12-07
+- **Prompt given to AI:** Implement audit-log query, search/filter/pagination, integrity verification (`GET /api/audit`, `GET /api/audit/verify`), dashboard statistics (`GET /api/dashboard/*`), admin endpoints (`GET /api/admin/*`), and automated tests for Gate G5, concurrent appends, cross-user audit isolation, and admin authorization.
+- **What the AI generated:** Created `controllers/auditController.js`, `routes/auditRoutes.js`, `controllers/dashboardController.js`, `routes/dashboardRoutes.js`, `controllers/adminController.js`, `routes/adminRoutes.js`, and `tests/audit.test.js`.
+- **What was incorrect or incomplete:**
+  1. Using raw user search strings directly in MongoDB `$regex` introduces regex-injection / ReDoS risks; additionally, non-admin users calling `GET /api/audit?documentId=<otherId>` needed an explicit `403` rather than returning empty results silently.
+  2. Non-admin callers running `GET /api/audit/verify` should confirm global chain integrity without leaking other users' internal document IDs or metadata in verification issue details.
+- **What I changed manually:** Added `escapeRegex()` for search terms, enforced explicit ownership lookup returning `403` when a non-admin queries another owner's `documentId`, added `405 Method Not Allowed` handlers on all mutating audit routes (`POST`/`PUT`/`PATCH`/`DELETE`), and redacted detailed IDs from verification issue payloads for non-admin users.
+- **Why I changed it:** Prevents cross-tenant audit leakage, blocks API-level log tampering, eliminates regex DoS on audit search, and keeps hash-chain verification safe and accurate under concurrent writes.
+- **Git commit:** Committed on `main` as `"Add immutable audit logging"` (see `git log` for hash).
