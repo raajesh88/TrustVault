@@ -57,12 +57,14 @@ export function createApp() {
     mongoose.connection.readyState === 1
       ? MongoStore.create({
           client: mongoose.connection.getClient(),
+          dbName: env.mongodbDbName,
           collectionName: 'sessions',
           ttl: env.sessionTtlSeconds,
           autoRemove: 'native',
         })
       : MongoStore.create({
           mongoUrl: env.mongodbUri,
+          dbName: env.mongodbDbName,
           collectionName: 'sessions',
           ttl: env.sessionTtlSeconds,
           autoRemove: 'native',
