@@ -18,13 +18,7 @@ services:
       - key: SESSION_SECRET
         generateValue: true
       - key: STORAGE_PROVIDER
-        value: supabase
-      - key: SUPABASE_URL
-        sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
-        sync: false
-      - key: SUPABASE_BUCKET
-        value: trustvault-private
+        value: gridfs
       - key: BCRYPT_ROUNDS
         value: "12"
       - key: MAX_FILE_SIZE_BYTES

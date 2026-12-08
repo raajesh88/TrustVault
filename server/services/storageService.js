@@ -1,8 +1,7 @@
 import fs from 'fs';
 import fsp from 'fs/promises';
 import path from 'path';
-import { Readable } from 'stream';
-import { createClient } from '@supabase/supabase-js';
+import mongoose from 'mongoose';
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -12,19 +11,15 @@ import {
 import env from '../config/env.js';
 import { AppError } from '../utils/errors.js';
 
-let supabaseClient = null;
 let s3Client = null;
 
-function getSupabase() {
-  if (!env.supabase.url || !env.supabase.serviceRoleKey || !env.supabase.bucket) {
-    throw new AppError('Supabase storage credentials are not configured', 500, 'STORAGE_CONFIG_ERROR');
+function getGridFSBucket() {
+  if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
+    throw new AppError('Database storage connection is unavailable', 500, 'STORAGE_CONFIG_ERROR');
   }
-  if (!supabaseClient) {
-    supabaseClient = createClient(env.supabase.url, env.supabase.serviceRoleKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-  }
-  return supabaseClient;
+  return new mongoose.mongo.GridFSBucket(mongoose.connection.db, {
+    bucketName: 'private_vault_files',
+  });
 }
 
 function getS3() {
@@ -57,20 +52,29 @@ function resolveSafeLocalPath(storageKey) {
   return targetPath;
 }
 
+function getActiveProvider() {
+  return (process.env.STORAGE_PROVIDER || env.storageProvider || 'local').toLowerCase();
+}
+
 export async function uploadPrivateObject(storageKey, buffer, contentType) {
-  if (env.storageProvider === 'supabase') {
-    const supabase = getSupabase();
-    const { error } = await supabase.storage.from(env.supabase.bucket).upload(storageKey, buffer, {
-      contentType,
-      upsert: false,
+  const provider = getActiveProvider();
+
+  if (provider === 'gridfs') {
+    const bucket = getGridFSBucket();
+    await new Promise((resolve, reject) => {
+      const uploadStream = bucket.openUploadStream(storageKey, {
+        metadata: { contentType },
+      });
+      uploadStream.on('error', () =>
+        reject(new AppError('Failed to store document securely', 500, 'STORAGE_UPLOAD_ERROR'))
+      );
+      uploadStream.on('finish', resolve);
+      uploadStream.end(buffer);
     });
-    if (error) {
-      throw new AppError('Failed to store document securely', 500, 'STORAGE_UPLOAD_ERROR');
-    }
     return;
   }
 
-  if (env.storageProvider === 's3') {
+  if (provider === 's3') {
     const s3 = getS3();
     await s3.send(
       new PutObjectCommand({
@@ -90,17 +94,18 @@ export async function uploadPrivateObject(storageKey, buffer, contentType) {
 }
 
 export async function getPrivateObjectStream(storageKey) {
-  if (env.storageProvider === 'supabase') {
-    const supabase = getSupabase();
-    const { data, error } = await supabase.storage.from(env.supabase.bucket).download(storageKey);
-    if (error || !data) {
+  const provider = getActiveProvider();
+
+  if (provider === 'gridfs') {
+    const bucket = getGridFSBucket();
+    const files = await bucket.find({ filename: storageKey }).limit(1).toArray();
+    if (!files || files.length === 0) {
       throw new AppError('Stored document unavailable', 404, 'STORAGE_NOT_FOUND');
     }
-    const arrayBuffer = await data.arrayBuffer();
-    return Readable.from(Buffer.from(arrayBuffer));
+    return bucket.openDownloadStream(files[0]._id);
   }
 
-  if (env.storageProvider === 's3') {
+  if (provider === 's3') {
     const s3 = getS3();
     const response = await s3.send(
       new GetObjectCommand({
@@ -119,16 +124,18 @@ export async function getPrivateObjectStream(storageKey) {
 }
 
 export async function deletePrivateObject(storageKey) {
-  if (env.storageProvider === 'supabase') {
-    const supabase = getSupabase();
-    const { error } = await supabase.storage.from(env.supabase.bucket).remove([storageKey]);
-    if (error) {
-      throw new AppError('Failed to remove document from storage', 500, 'STORAGE_DELETE_ERROR');
+  const provider = getActiveProvider();
+
+  if (provider === 'gridfs') {
+    const bucket = getGridFSBucket();
+    const files = await bucket.find({ filename: storageKey }).toArray();
+    for (const file of files) {
+      await bucket.delete(file._id);
     }
     return;
   }
 
-  if (env.storageProvider === 's3') {
+  if (provider === 's3') {
     const s3 = getS3();
     await s3.send(
       new DeleteObjectCommand({

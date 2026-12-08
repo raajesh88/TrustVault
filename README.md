@@ -14,7 +14,7 @@
 - **Secure Private Document Upload:**
   - Server-side validation of file extensions, MIME consistency, and binary magic bytes (PDF, DOCX OOXML structure, UTF-8 TXT, PNG, JPEG, GIF, WEBP).
   - Path-traversal filename sanitization and UUID-based `storageKey` (hidden via `select: false`).
-  - Private object storage adapter supporting **Supabase Storage (private bucket)**, **S3-compatible storage**, and **non-public local vault** for development/testing.
+  - Private storage adapter supporting **MongoDB Atlas GridFS (`gridfs`)**, **private S3-compatible buckets (`s3`)**, and **non-public local vault (`local`)** for development/testing.
 - **Centralized Server-Side Authorization & Permission Levels:**
   - Every metadata, view, download, share, revoke, and delete request queries live MongoDB state—never cached permissions or long-lived signed storage URLs.
   - `VIEW`: Streams inline through the backend with `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, and sandbox CSP; `/download` returns `403`.
@@ -35,7 +35,7 @@
 - **Frontend:** React.js, Vite, React Router, Axios, Lucide React, CSS3
 - **Backend:** Node.js, Express.js, Helmet, CORS, `express-session`, `connect-mongo`, `express-rate-limit`, `bcrypt`, `multer` v2, `zod`
 - **Database:** MongoDB / MongoDB Atlas + Mongoose
-- **Storage:** Private Supabase Storage (`@supabase/supabase-js`), S3-compatible (`@aws-sdk/client-s3`), or private local directory
+- **Storage:** Private MongoDB GridFS (`private_vault_files`), S3-compatible (`@aws-sdk/client-s3`), or private local directory
 - **Testing:** Vitest + Supertest
 
 ---
@@ -93,7 +93,7 @@ Key `server/.env` variables:
 - `MONGODB_URI=mongodb://127.0.0.1:27017/trustvault`
 - `MONGODB_TEST_URI=mongodb://127.0.0.1:27017/trustvault_test`
 - `SESSION_SECRET=<at-least-32-char-random-secret>`
-- `STORAGE_PROVIDER=local` (for local dev) or `supabase` / `s3` (for production private object storage)
+- `STORAGE_PROVIDER=local` (for local dev), `gridfs` (persistent Atlas-backed storage), or `s3` (private S3-compatible bucket)
 
 ### 3. Install Dependencies
 ```bash
@@ -153,13 +153,15 @@ Covered gates & tests:
 
 ---
 
-## Deployment Guide (Vercel + Render + MongoDB Atlas + Supabase Storage)
+## Deployment Guide (Vercel + Render + MongoDB Atlas)
 
-1. **MongoDB Atlas:** Create a cluster, restrict IP access, create an application DB user, and copy the SRV connection string to `MONGODB_URI`.
-2. **Private Supabase Storage:** Create a bucket named `trustvault-private` with **Public bucket = OFF**. Copy your project URL and `service_role` key to `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, and set `STORAGE_PROVIDER=supabase`.
+1. **MongoDB Atlas:** Create a cluster, restrict IP access (allow `0.0.0.0/0` for dynamic PaaS hosts), create an application DB user, and copy the SRV connection string to `MONGODB_URI` (targeting `/trustvault`).
+2. **Private File Storage (`gridfs` or `s3`):**
+   - **Default (`STORAGE_PROVIDER=gridfs`):** Files are stored privately inside MongoDB Atlas GridFS (`private_vault_files`) and streamed solely through backend authorization—persisting across Render restarts with no external bucket needed.
+   - **Optional S3-compatible (`STORAGE_PROVIDER=s3`):** Configure a private bucket (`Block Public Access = ON`) and set `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `S3_BUCKET`.
 3. **Backend (Render):**
-   - Deploy `server/` using the provided `render.yaml` (`Root Directory: server`, `Build Command: npm install`, `Start Command: npm start`).
-   - Set environment variables: `NODE_ENV=production`, `CLIENT_ORIGIN=https://<your-vercel-domain>`, `MONGODB_URI`, `SESSION_SECRET` (64+ random chars), `STORAGE_PROVIDER=supabase`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_BUCKET=trustvault-private`.
+   - Deploy `server/` using [render.yaml](render.yaml) (`Root Directory: server`, `Build Command: npm install`, `Start Command: npm start`).
+   - Set environment variables: `NODE_ENV=production`, `CLIENT_ORIGIN=https://<your-vercel-domain>`, `MONGODB_URI`, `MONGODB_DB_NAME=trustvault`, `SESSION_SECRET` (64+ random chars), `STORAGE_PROVIDER=gridfs`.
    - Run `npm run init:indexes` and `npm run seed:admin` in Render's one-off shell.
 4. **Frontend (Vercel):**
    - Deploy `client/` (`Root Directory: client`, `Build Command: npm run build`, `Output Directory: dist`).

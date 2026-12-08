@@ -13,13 +13,11 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 const nodeEnv = process.env.NODE_ENV || 'development';
 const isProduction = nodeEnv === 'production';
 const isTest = nodeEnv === 'test';
-const storageProvider = (process.env.STORAGE_PROVIDER || 'local').toLowerCase();
+const storageProvider = (process.env.STORAGE_PROVIDER || (isProduction ? 'gridfs' : 'local')).toLowerCase();
 
 if (isProduction) {
   const required = ['MONGODB_URI'];
-  if (storageProvider === 'supabase') {
-    required.push('SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_BUCKET');
-  } else if (storageProvider === 's3') {
+  if (storageProvider === 's3') {
     required.push('S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_BUCKET');
   }
   const missing = required.filter((key) => !process.env[key]);
@@ -80,11 +78,6 @@ const env = {
     '..',
     process.env.LOCAL_STORAGE_PATH || './storage_private'
   ),
-  supabase: {
-    url: process.env.SUPABASE_URL || '',
-    serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
-    bucket: process.env.SUPABASE_BUCKET || 'trustvault-private',
-  },
   s3: {
     region: process.env.S3_REGION || 'us-east-1',
     endpoint: process.env.S3_ENDPOINT || '',

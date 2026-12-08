@@ -150,14 +150,14 @@ This document details the 20 security threats evaluated for **TrustVault**, alon
 
 ## 19. Storage Bucket Exposure
 - **Threat description:** Uploaded documents are placed in a public bucket or exposed via public/long-lived signed URLs, allowing anyone with the URL to bypass backend authorization and revocation.
-- **Attack scenario:** User downloads file directly from `https://<bucket>.supabase.co/storage/v1/object/public/...` even after share revocation.
-- **Security control implemented:** `storageService.js` operates exclusively against private storage (`supabase` service role key without `getPublicUrl` or signed URLs, private `s3` without public ACLs, or non-served `local` directory outside `client/`). `Document.storageKey` has `select: false` and is never returned in API responses. All reads stream through backend authorization middleware.
+- **Attack scenario:** User downloads file directly from a public storage bucket URL even after share revocation.
+- **Security control implemented:** `storageService.js` operates exclusively against private storage (`gridfs` inside MongoDB Atlas, private `s3` without public ACLs or presigned URLs, or non-served `local` directory outside `client/`). `Document.storageKey` has `select: false` and is never returned in API responses. All reads stream through backend authorization middleware.
 - **Relevant backend files:** `server/services/storageService.js`, `server/models/Document.js`, `server/controllers/documentController.js`
-- **Automated test:** `server/tests/upload.test.js` (verifies `storageKey` is never returned in JSON), `server/tests/authorization.test.js`, `server/tests/revocation.test.js`
-- **Remaining limitations:** Operator must ensure the Supabase/S3 bucket itself is created with **Public = false** in the cloud provider console; cloud bucket permissions cannot be verified by local unit tests alone.
+- **Automated test:** `server/tests/upload.test.js` (verifies `storageKey` is never returned in JSON and tests private `local` + `gridfs` storage), `server/tests/authorization.test.js`, `server/tests/revocation.test.js`
+- **Remaining limitations:** When using `STORAGE_PROVIDER=s3`, the operator must ensure the S3-compatible bucket itself has Block Public Access enabled in the cloud provider console.
 
 ## 20. Sensitive Environment-Variable Leakage
-- **Threat description:** Database URIs, `SESSION_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, S3 keys, or admin credentials leak into Git history, frontend bundles, or API error responses.
+- **Threat description:** Database URIs, `SESSION_SECRET`, S3 keys, or admin credentials leak into Git history, frontend bundles, or API error responses.
 - **Attack scenario:** `.env` is committed to Git, credentials are placed in `VITE_*` variables, or an unhandled exception dumps `process.env` / stack trace to the HTTP client.
 - **Security control implemented:** `.gitignore` ignores `.env` and `.env.*` (except `.env.example`) and `server/storage_private/`. Production `env.js` refuses to start without required variables and >= 32-char `SESSION_SECRET`. `errorHandler.js` returns sanitized JSON errors without stack traces, DB strings, or file paths. Frontend only uses `VITE_API_BASE_URL`.
 - **Relevant backend files:** `.gitignore`, `.env.example`, `server/config/env.js`, `server/middleware/errorHandler.js`

@@ -128,4 +128,35 @@ describe('Phase 3: Secure Document Upload & Private Storage', () => {
     const docs = await Document.find({});
     expect(docs).toHaveLength(0);
   });
+
+  it('stores, streams, and deletes private files cleanly using GridFS storage provider', async () => {
+    process.env.STORAGE_PROVIDER = 'gridfs';
+    try {
+      const { agent, csrfToken } = await createAuthenticatedAgent(app, {
+        name: 'GridFS Tester',
+        email: 'gridfs@example.com',
+      });
+
+      const payload = createSamplePdfBuffer('Persistent GridFS Document');
+      const up = await agent
+        .post('/api/documents/upload')
+        .set('X-CSRF-Token', csrfToken)
+        .attach('file', payload, 'gridfs-doc.pdf');
+
+      expect(up.status).toBe(201);
+      const docId = up.body.document.id;
+
+      const viewRes = await agent.get(`/api/documents/${docId}/view`);
+      expect(viewRes.status).toBe(200);
+      expect(Buffer.from(viewRes.body).toString('utf8')).toContain('Persistent GridFS Document');
+
+      const delRes = await agent
+        .delete(`/api/documents/${docId}`)
+        .set('X-CSRF-Token', csrfToken);
+      expect(delRes.status).toBe(200);
+      expect((await agent.get(`/api/documents/${docId}/view`)).status).toBe(404);
+    } finally {
+      process.env.STORAGE_PROVIDER = 'local';
+    }
+  });
 });

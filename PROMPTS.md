@@ -153,4 +153,15 @@ This log records genuine engineering milestones, AI-assisted outputs, issues dis
   3. Inspection revealed `server/.env` and `client/.env` do not exist on disk in `E:\Snovyasis` yet, so `init:indexes` verified against local MongoDB (`trustvault`) while Atlas & Supabase credentials remain unconfigured locally.
 - **What I changed manually:** Added explicit `dbName` (`trustvault` / `trustvault_test`), `redactSensitiveUri()` sanitization, graceful `SIGINT`/`SIGTERM` shutdown, production storage env validation in `env.js`, `sessions` TTL index creation in `initIndexes.js`, and `database`/`databaseName` status on `/api/health`; re-ran all 21 Vitest tests and Vite build/lint.
 - **Why I changed it:** Prevents accidental writes to MongoDB's default `test` DB, guarantees connection strings/passwords never appear in logs, ensures `sessions` TTL cleanup is indexed upfront, and documents exact missing local/cloud configuration honestly.
-- **Git commit:** Committed on `main` as `"Harden MongoDB connection, index sync, and production env checks"`.
+- **Git commit:** `9e5f72a` (`Harden MongoDB connection, index sync, and production env checks`)
+
+---
+
+## Entry 13 — Remove Supabase Dependency & Enable Persistent GridFS Private Storage
+- **Date:** 2026-12-08
+- **Prompt given to AI:** Remove Supabase Storage completely (`no need of supabase remove it`) while keeping persistent private document storage for Render + MongoDB Atlas.
+- **What the AI generated:** Uninstalled `@supabase/supabase-js`, removed all `SUPABASE_*` configuration from `server/config/env.js`, `server/services/storageService.js`, `render.yaml`, `.env.example`, `README.md`, and `THREATS.md`, implemented `gridfs` (`GridFSBucket` `private_vault_files` inside MongoDB Atlas) alongside `s3` and `local` in `storageService.js`, and added a GridFS end-to-end upload/stream/delete integration test in `server/tests/upload.test.js`.
+- **What was incorrect or incomplete:** Defaulting production storage to `local` on Render's ephemeral disk would lose uploaded files on container restart unless an external bucket or Atlas-backed storage is used.
+- **What I changed manually:** Defaulted production `STORAGE_PROVIDER` to `gridfs` (in `env.js` and `render.yaml`) while retaining `s3` and `local` support, and verified all 22 backend tests pass.
+- **Why I changed it:** Eliminates Supabase credentials and setup complexity while ensuring uploaded documents remain private, streamed only via backend authorization, and persistent across Render restarts.
+- **Git commit:** Committed on `main` as `"Remove Supabase storage and add private GridFS persistence"`.

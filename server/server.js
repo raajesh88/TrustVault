@@ -7,7 +7,7 @@ let serverInstance = null;
 async function startServer() {
   if (env.isProduction && env.storageProvider === 'local') {
     console.warn(
-      'WARNING: STORAGE_PROVIDER=local is ephemeral on PaaS hosts. Configure supabase or s3 for persistent private storage.'
+      'WARNING: STORAGE_PROVIDER=local is ephemeral on PaaS hosts. Use gridfs or s3 for persistent private storage.'
     );
   }
 
