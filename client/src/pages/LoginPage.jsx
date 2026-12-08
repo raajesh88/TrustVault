@@ -1,17 +1,24 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { extractErrorMessage } from '../services/api';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { user, loading, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  if (!loading && user) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  const registeredBanner = Boolean(location.state?.registered);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -40,6 +47,11 @@ export default function LoginPage() {
           </div>
         </div>
 
+        {registeredBanner && !error && (
+          <div className="alert alert-success">
+            Account created successfully. Please sign in to continue.
+          </div>
+        )}
         {error && <div className="alert alert-error">{error}</div>}
 
         <form onSubmit={handleSubmit}>

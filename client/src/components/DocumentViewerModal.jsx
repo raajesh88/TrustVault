@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Download, FileText, X } from 'lucide-react';
-import api, { extractErrorMessage } from '../services/api';
+import api, { decodeBlobError, extractErrorMessage } from '../services/api';
 import { downloadDocumentBlob } from '../services/format';
 
 export default function DocumentViewerModal({ documentItem, canDownload = false, onClose }) {
@@ -39,17 +39,7 @@ export default function DocumentViewerModal({ documentItem, canDownload = false,
         }
       } catch (err) {
         if (active) {
-          if (err?.response?.data instanceof Blob) {
-            try {
-              const text = await err.response.data.text();
-              const parsed = JSON.parse(text);
-              setError(parsed.error || 'Access denied or document unavailable');
-            } catch {
-              setError('Access denied or document unavailable');
-            }
-          } else {
-            setError(extractErrorMessage(err, 'Failed to load document preview'));
-          }
+          setError(await decodeBlobError(err, 'Failed to load document preview'));
         }
       } finally {
         if (active) setLoading(false);

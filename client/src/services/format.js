@@ -1,4 +1,4 @@
-import api from './api';
+import api, { decodeBlobError } from './api';
 
 export function formatBytes(bytes) {
   if (!bytes || bytes <= 0) return '0 B';
@@ -27,15 +27,20 @@ export function formatFileType(mimeType) {
 }
 
 export async function downloadDocumentBlob(documentId, fallbackFilename) {
-  const response = await api.get(`/documents/${documentId}/download`, {
-    responseType: 'blob',
-  });
-  const blobUrl = URL.createObjectURL(response.data);
-  const anchor = document.createElement('a');
-  anchor.href = blobUrl;
-  anchor.download = fallbackFilename || 'document';
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+  try {
+    const response = await api.get(`/documents/${documentId}/download`, {
+      responseType: 'blob',
+    });
+    const blobUrl = URL.createObjectURL(response.data);
+    const anchor = document.createElement('a');
+    anchor.href = blobUrl;
+    anchor.download = fallbackFilename || 'document';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+  } catch (err) {
+    const message = await decodeBlobError(err, 'Download denied by server');
+    throw new Error(message);
+  }
 }

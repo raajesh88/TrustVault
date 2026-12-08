@@ -27,8 +27,10 @@ export default function MyDocumentsPage() {
     try {
       const res = await api.get('/documents/owned');
       setDocuments(res.data.documents);
+      return res.data.documents;
     } catch (err) {
       setError(extractErrorMessage(err, 'Failed to fetch owned documents'));
+      return [];
     } finally {
       setLoading(false);
     }
@@ -40,6 +42,7 @@ export default function MyDocumentsPage() {
 
   const handleUpload = async (e) => {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!selectedFile) {
       setError('Please choose a file to upload.');
       return;
@@ -55,7 +58,7 @@ export default function MyDocumentsPage() {
       await api.post('/documents/upload', formData);
       setSuccess(`"${selectedFile.name}" uploaded securely to private storage.`);
       setSelectedFile(null);
-      e.target.reset();
+      form.reset();
       await loadDocuments();
     } catch (err) {
       setError(extractErrorMessage(err, 'Document upload failed'));
@@ -98,10 +101,9 @@ export default function MyDocumentsPage() {
       await api.delete(`/documents/${confirmRevoke.docId}/shares/${confirmRevoke.shareId}`);
       setSuccess(`Access immediately revoked for ${confirmRevoke.recipientEmail}.`);
       setConfirmRevoke(null);
-      await loadDocuments();
+      const updatedDocs = await loadDocuments();
       if (manageDoc) {
-        const refreshed = await api.get('/documents/owned');
-        const updated = refreshed.data.documents.find((d) => d.id === manageDoc.id) || null;
+        const updated = updatedDocs.find((d) => d.id === manageDoc.id) || null;
         setManageDoc(updated);
       }
     } catch (err) {

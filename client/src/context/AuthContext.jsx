@@ -1,5 +1,10 @@
 import { createContext, useCallback, useEffect, useState } from 'react';
-import api, { getCsrfTokenValue, refreshCsrfToken, setCsrfToken } from '../services/api';
+import api, {
+  getCsrfTokenValue,
+  refreshCsrfToken,
+  setCsrfToken,
+  setUnauthorizedHandler,
+} from '../services/api';
 
 export const AuthContext = createContext(null);
 
@@ -26,30 +31,45 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setUser(null);
+    });
     bootstrapAuth();
+    return () => setUnauthorizedHandler(null);
   }, [bootstrapAuth]);
 
-  const login = async (email, password) => {
+  const postWithCsrfRecovery = async (url, body) => {
     if (!getCsrfTokenValue()) {
       await refreshCsrfToken();
     }
-    const res = await api.post('/auth/login', { email, password });
+    try {
+      return await api.post(url, body);
+    } catch (err) {
+      if (err?.response?.status === 403 && err?.response?.data?.code === 'CSRF_INVALID') {
+        await refreshCsrfToken();
+        return api.post(url, body);
+      }
+      throw err;
+    }
+  };
+
+  const login = async (email, password) => {
+    const res = await postWithCsrfRecovery('/auth/login', { email, password });
     setUser(res.data.user);
     setCsrfToken(res.data.csrfToken);
     return res.data.user;
   };
 
   const register = async (payload) => {
-    if (!getCsrfTokenValue()) {
-      await refreshCsrfToken();
-    }
-    const res = await api.post('/auth/register', payload);
+    const res = await postWithCsrfRecovery('/auth/register', payload);
     return res.data.user;
   };
 
   const logout = async () => {
     try {
-      await api.post('/auth/logout');
+      await postWithCsrfRecovery('/auth/logout', {});
+    } catch {
+      // Clear local session state even if server session already expired
     } finally {
       setUser(null);
       await refreshCsrfToken().catch(() => setCsrfToken(''));
