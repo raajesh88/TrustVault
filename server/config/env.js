@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -12,28 +13,49 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 const nodeEnv = process.env.NODE_ENV || 'development';
 const isProduction = nodeEnv === 'production';
 const isTest = nodeEnv === 'test';
+const storageProvider = (process.env.STORAGE_PROVIDER || 'local').toLowerCase();
 
 if (isProduction) {
-  const required = ['MONGODB_URI', 'SESSION_SECRET', 'CLIENT_ORIGIN'];
-  const provider = (process.env.STORAGE_PROVIDER || 'local').toLowerCase();
-  if (provider === 'supabase') {
+  const required = ['MONGODB_URI'];
+  if (storageProvider === 'supabase') {
     required.push('SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_BUCKET');
-  } else if (provider === 's3') {
+  } else if (storageProvider === 's3') {
     required.push('S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_BUCKET');
   }
   const missing = required.filter((key) => !process.env[key]);
   if (missing.length > 0) {
     throw new Error(`Missing required production environment variables: ${missing.join(', ')}`);
   }
-  if (process.env.SESSION_SECRET.length < 32) {
+  if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length < 32) {
     throw new Error('SESSION_SECRET must be at least 32 characters in production.');
   }
 }
 
-const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+let resolvedSessionSecret = process.env.SESSION_SECRET;
+if (!resolvedSessionSecret) {
+  if (isProduction) {
+    console.warn(
+      'WARNING: SESSION_SECRET is not set. Using a CSPRNG ephemeral secret for this instance; set a persistent 64-char SESSION_SECRET in your host environment so sessions survive restarts.'
+    );
+    resolvedSessionSecret = crypto.randomBytes(48).toString('hex');
+  } else {
+    resolvedSessionSecret = isTest
+      ? 'test-only-session-secret-not-for-production-use-64-chars-minimum'
+      : 'dev-only-session-secret-replace-in-env-before-any-deployment-1234';
+  }
+}
+
+const rawOrigins = process.env.CLIENT_ORIGIN || (isProduction ? '' : 'http://localhost:5173');
+const allowedOrigins = rawOrigins
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
+
+if (isProduction && allowedOrigins.length === 0) {
+  console.warn(
+    'WARNING: CLIENT_ORIGIN is not set. All cross-origin browser requests are denied by CORS until CLIENT_ORIGIN is configured.'
+  );
+}
 
 const env = {
   nodeEnv,
@@ -47,16 +69,12 @@ const env = {
   mongodbDbName: isTest
     ? process.env.MONGODB_TEST_DB_NAME || 'trustvault_test'
     : process.env.MONGODB_DB_NAME || 'trustvault',
-  sessionSecret:
-    process.env.SESSION_SECRET ||
-    (isTest
-      ? 'test-only-session-secret-not-for-production-use-64-chars-minimum'
-      : 'dev-only-session-secret-replace-in-env-before-any-deployment-1234'),
+  sessionSecret: resolvedSessionSecret,
   sessionTtlSeconds: Number(process.env.SESSION_TTL_SECONDS || 86400),
   cookieName: process.env.COOKIE_NAME || 'trustvault.sid',
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS || (isTest ? 4 : 12)),
   maxFileSizeBytes: Number(process.env.MAX_FILE_SIZE_BYTES || 10 * 1024 * 1024),
-  storageProvider: (process.env.STORAGE_PROVIDER || 'local').toLowerCase(),
+  storageProvider,
   localStoragePath: path.resolve(
     __dirname,
     '..',
