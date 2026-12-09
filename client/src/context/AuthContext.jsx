@@ -1,4 +1,5 @@
-import { createContext, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { AuthContext } from './authSessionContext';
 import api, {
   getCsrfTokenValue,
   refreshCsrfToken,
@@ -6,37 +7,48 @@ import api, {
   setUnauthorizedHandler,
 } from '../services/api';
 
-export const AuthContext = createContext(null);
-
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const bootstrapAuth = useCallback(async () => {
-    setLoading(true);
+  const fetchSessionState = useCallback(async () => {
     try {
       const res = await api.get('/auth/me');
-      setUser(res.data.user);
-      setCsrfToken(res.data.csrfToken);
+      return { user: res.data.user, csrfToken: res.data.csrfToken };
     } catch {
-      setUser(null);
       try {
-        await refreshCsrfToken();
+        const csrfToken = await refreshCsrfToken();
+        return { user: null, csrfToken };
       } catch {
-        setCsrfToken('');
+        return { user: null, csrfToken: '' };
       }
-    } finally {
-      setLoading(false);
     }
   }, []);
 
+  const bootstrapAuth = useCallback(async () => {
+    setLoading(true);
+    const next = await fetchSessionState();
+    setUser(next.user);
+    setCsrfToken(next.csrfToken);
+    setLoading(false);
+  }, [fetchSessionState]);
+
   useEffect(() => {
+    let active = true;
     setUnauthorizedHandler(() => {
       setUser(null);
     });
-    bootstrapAuth();
-    return () => setUnauthorizedHandler(null);
-  }, [bootstrapAuth]);
+    fetchSessionState().then((next) => {
+      if (!active) return;
+      setUser(next.user);
+      setCsrfToken(next.csrfToken);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+      setUnauthorizedHandler(null);
+    };
+  }, [fetchSessionState]);
 
   const postWithCsrfRecovery = async (url, body) => {
     if (!getCsrfTokenValue()) {

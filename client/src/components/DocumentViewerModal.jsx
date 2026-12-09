@@ -92,7 +92,7 @@ export default function DocumentViewerModal({ documentItem, canDownload = false,
         </div>
 
         <div className="modal-body" style={{ display: 'flex', flexDirection: 'column' }}>
-          {loading && <p>Decrypting and streaming authorized document preview...</p>}
+          {loading && <p>Streaming authorized document preview...</p>}
           {error && <div className="alert alert-error">{error}</div>}
 
           {!loading && !error && mime === 'text/plain' && (

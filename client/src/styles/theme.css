@@ -61,6 +61,7 @@ a {
   border-radius: var(--radius-lg);
   padding: 36px 32px;
   box-shadow: 0 20px 50px rgba(2, 6, 23, 0.35);
+  animation: tv-view-enter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .auth-brand {
@@ -149,7 +150,7 @@ a {
   color: #cbd5e1;
   font-size: 0.94rem;
   font-weight: 500;
-  transition: background-color 0.15s, color 0.15s;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
   border: none;
   background: transparent;
   width: 100%;
@@ -160,6 +161,7 @@ a {
 .nav-item:hover {
   background: var(--bg-sidebar-hover);
   color: #ffffff;
+  transform: translateX(2px);
 }
 
 .nav-item.active {
@@ -236,6 +238,10 @@ a {
   margin: 0 auto;
 }
 
+.page-content > * {
+  animation: tv-view-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .page-header {
   display: flex;
   flex-wrap: wrap;
@@ -284,6 +290,26 @@ a {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+  animation: tv-card-rise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stats-grid .stat-card:nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.stats-grid .stat-card:nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+.stats-grid .stat-card:nth-child(4) {
+  animation-delay: 0.15s;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: #cbd5e1;
 }
 
 .stat-label {
@@ -353,7 +379,11 @@ a {
   font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+  transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease, transform 0.12s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .btn:disabled {
@@ -472,6 +502,7 @@ a {
   display: flex;
   align-items: center;
   gap: 10px;
+  animation: tv-banner-slide 0.22s ease-out both;
 }
 
 .alert-error {
@@ -502,6 +533,7 @@ a {
   justify-content: center;
   padding: 20px;
   z-index: 100;
+  animation: tv-dialog-backdrop 0.18s ease-out both;
 }
 
 .modal-panel {
@@ -514,6 +546,7 @@ a {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  animation: tv-dialog-surface 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .modal-panel.modal-lg {
@@ -639,5 +672,89 @@ a {
 
   .page-content {
     padding: 18px;
+  }
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+  display: inline-block;
+  animation: tv-pulse-beacon 2.2s ease-in-out infinite;
+}
+
+@keyframes tv-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tv-card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tv-banner-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tv-dialog-backdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tv-dialog-surface {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tv-pulse-beacon {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

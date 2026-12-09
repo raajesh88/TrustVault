@@ -13,26 +13,50 @@ export default function AdminPage() {
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [busy, setBusy] = useState(false);
 
+  const fetchAdminData = useCallback(async () => {
+    const [ovRes, docsRes] = await Promise.all([
+      api.get('/admin/overview'),
+      api.get('/admin/documents'),
+    ]);
+    return {
+      overview: ovRes.data.overview,
+      documents: docsRes.data.documents,
+    };
+  }, []);
+
   const loadAdminData = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const [ovRes, docsRes] = await Promise.all([
-        api.get('/admin/overview'),
-        api.get('/admin/documents'),
-      ]);
-      setOverview(ovRes.data.overview);
-      setDocuments(docsRes.data.documents);
+      const data = await fetchAdminData();
+      setOverview(data.overview);
+      setDocuments(data.documents);
     } catch (err) {
       setError(extractErrorMessage(err, 'Failed to load admin overview'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchAdminData]);
 
   useEffect(() => {
-    loadAdminData();
-  }, [loadAdminData]);
+    let active = true;
+    fetchAdminData()
+      .then((data) => {
+        if (!active) return;
+        setOverview(data.overview);
+        setDocuments(data.documents);
+        setError('');
+      })
+      .catch((err) => {
+        if (active) setError(extractErrorMessage(err, 'Failed to load admin overview'));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fetchAdminData]);
 
   const executeAdminDelete = async () => {
     if (!confirmDelete) return;

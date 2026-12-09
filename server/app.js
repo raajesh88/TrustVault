@@ -92,6 +92,18 @@ export function createApp() {
 
   app.use('/api', createApiLimiter());
 
+  app.get('/', (_req, res) => {
+    res.status(200).json({
+      status: 'ok',
+      service: 'trustvault-api',
+      health: '/api/health',
+    });
+  });
+
+  app.get('/favicon.ico', (_req, res) => {
+    res.status(204).end();
+  });
+
   app.get('/api/health', (_req, res) => {
     res.status(200).json({
       status: 'ok',

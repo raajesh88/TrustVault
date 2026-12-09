@@ -97,6 +97,7 @@ export default function DashboardLayout() {
             </span>
           </div>
           <span className={`badge ${user?.role === 'admin' ? 'badge-warning' : 'badge-info'}`}>
+            <span className="status-dot" aria-hidden="true" />
             {user?.role === 'admin' ? 'Administrator' : 'Authenticated Session'}
           </span>
         </header>

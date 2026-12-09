@@ -22,23 +22,27 @@ export default function ShareDocumentPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const loadShares = useCallback(async (docId) => {
-    if (!docId) {
-      setShares([]);
-      return;
-    }
+  const fetchShares = useCallback(async (docId) => {
+    if (!docId) return [];
     try {
       const res = await api.get(`/documents/${docId}/shares`);
-      setShares(res.data.shares);
+      return res.data.shares;
     } catch {
-      setShares([]);
+      return [];
     }
   }, []);
+
+  const loadShares = useCallback(
+    async (docId) => {
+      const list = await fetchShares(docId);
+      setShares(list);
+    },
+    [fetchShares]
+  );
 
   useEffect(() => {
     let active = true;
     async function loadOwned() {
-      setLoadingDocs(true);
       try {
         const res = await api.get('/documents/owned');
         if (!active) return;
@@ -60,8 +64,14 @@ export default function ShareDocumentPage() {
   }, [initialDocId]);
 
   useEffect(() => {
-    loadShares(selectedDocId);
-  }, [selectedDocId, loadShares]);
+    let active = true;
+    fetchShares(selectedDocId).then((list) => {
+      if (active) setShares(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedDocId, fetchShares]);
 
   const handleShare = async (e) => {
     e.preventDefault();

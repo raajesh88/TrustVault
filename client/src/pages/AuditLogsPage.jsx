@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import api, { extractErrorMessage } from '../services/api';
 import { formatDateTime } from '../services/format';
@@ -37,11 +37,10 @@ export default function AuditLogsPage() {
       .catch(() => {});
   }, []);
 
-  const loadLogs = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await api.get('/audit', {
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/audit', {
         params: {
           search: search || undefined,
           action: actionFilter || undefined,
@@ -50,19 +49,23 @@ export default function AuditLogsPage() {
           page,
           limit: 15,
         },
+      })
+      .then((res) => {
+        if (!active) return;
+        setLogs(res.data.logs);
+        setPagination(res.data.pagination);
+        setError('');
+      })
+      .catch((err) => {
+        if (active) setError(extractErrorMessage(err, 'Failed to fetch audit logs'));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
-      setLogs(res.data.logs);
-      setPagination(res.data.pagination);
-    } catch (err) {
-      setError(extractErrorMessage(err, 'Failed to fetch audit logs'));
-    } finally {
-      setLoading(false);
-    }
+    return () => {
+      active = false;
+    };
   }, [search, actionFilter, documentFilter, sortOrder, page]);
-
-  useEffect(() => {
-    loadLogs();
-  }, [loadLogs]);
 
   const handleVerifyChain = async () => {
     setVerifying(true);

@@ -21,24 +21,44 @@ export default function MyDocumentsPage() {
   const [confirmRevoke, setConfirmRevoke] = useState(null);
   const [actionBusy, setActionBusy] = useState(false);
 
+  const fetchOwnedDocuments = useCallback(async () => {
+    const res = await api.get('/documents/owned');
+    return res.data.documents;
+  }, []);
+
   const loadDocuments = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const res = await api.get('/documents/owned');
-      setDocuments(res.data.documents);
-      return res.data.documents;
+      const docs = await fetchOwnedDocuments();
+      setDocuments(docs);
+      return docs;
     } catch (err) {
       setError(extractErrorMessage(err, 'Failed to fetch owned documents'));
       return [];
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchOwnedDocuments]);
 
   useEffect(() => {
-    loadDocuments();
-  }, [loadDocuments]);
+    let active = true;
+    fetchOwnedDocuments()
+      .then((docs) => {
+        if (!active) return;
+        setDocuments(docs);
+        setError('');
+      })
+      .catch((err) => {
+        if (active) setError(extractErrorMessage(err, 'Failed to fetch owned documents'));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fetchOwnedDocuments]);
 
   const handleUpload = async (e) => {
     e.preventDefault();
