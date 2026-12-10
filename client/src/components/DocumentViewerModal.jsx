@@ -119,6 +119,17 @@ export default function DocumentViewerModal({ documentItem, canDownload = false,
     };
   }, [documentItem]);
 
+  useEffect(() => {
+    if (!documentItem) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [documentItem, onClose]);
+
   if (!documentItem) return null;
 
   const docId = documentItem.documentId || documentItem.id;
@@ -139,23 +150,28 @@ export default function DocumentViewerModal({ documentItem, canDownload = false,
     mime.startsWith('image/');
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true">
-      <div className="modal-panel modal-lg">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className="modal-panel modal-lg" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <FileText size={18} color="#0f766e" />
             {documentItem.originalName}
           </h3>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {canDownload && (
               <button type="button" className="btn btn-primary btn-sm" onClick={handleDownload}>
                 <Download size={15} />
                 Download
               </button>
             )}
-            <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
-              <X size={15} />
-              Close
+            <button
+              type="button"
+              className="modal-close-btn"
+              onClick={onClose}
+              aria-label="Close document preview"
+              title="Close (Esc)"
+            >
+              <X size={18} />
             </button>
           </div>
         </div>
