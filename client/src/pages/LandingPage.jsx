@@ -170,7 +170,7 @@ export default function LandingPage() {
 
             <div className="landing-cta-row">
               <Link to="/register" className="btn btn-primary landing-cta-primary">
-                Create Free Account <ArrowRight size={16} />
+                Create Account <ArrowRight size={16} />
               </Link>
               <Link to="/login" className="btn btn-secondary landing-cta-secondary">
                 Sign In to Workspace
