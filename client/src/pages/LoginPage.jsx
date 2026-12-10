@@ -99,7 +99,7 @@ export default function LoginPage() {
 
         <p style={{ marginTop: 20, marginBottom: 0, textAlign: 'center', fontSize: '0.9rem', color: '#475569' }}>
           Need an account?{' '}
-          <Link to="/register" style={{ color: '#1d4ed8', fontWeight: 600 }}>
+          <Link to="/register" style={{ color: '#0f766e', fontWeight: 600 }}>
             Create one
           </Link>
         </p>

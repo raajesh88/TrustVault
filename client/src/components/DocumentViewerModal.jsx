@@ -74,7 +74,7 @@ export default function DocumentViewerModal({ documentItem, canDownload = false,
       <div className="modal-panel modal-lg">
         <div className="modal-header">
           <h3 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <FileText size={18} color="#1e3a8a" />
+            <FileText size={18} color="#0f766e" />
             {documentItem.originalName}
           </h3>
           <div style={{ display: 'flex', gap: 8 }}>

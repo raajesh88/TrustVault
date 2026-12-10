@@ -1,16 +1,16 @@
 :root {
-  --bg-page: #f4f7fb;
+  --bg-page: #f6f7f5;
   --bg-card: #ffffff;
-  --bg-sidebar: #0b1f3a;
-  --bg-sidebar-hover: #132d52;
-  --bg-sidebar-active: #1d4ed8;
+  --bg-sidebar: #111827;
+  --bg-sidebar-hover: #1f2937;
+  --bg-sidebar-active: #0f766e;
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --text-muted: #64748b;
   --text-on-dark: #f8fafc;
-  --brand-primary: #1e3a8a;
-  --brand-accent: #2563eb;
-  --brand-accent-hover: #1d4ed8;
+  --brand-primary: #0f766e;
+  --brand-accent: #0d9488;
+  --brand-accent-hover: #0f766e;
   --border-color: #e2e8f0;
   --success-bg: #dcfce7;
   --success-text: #166534;
@@ -19,8 +19,8 @@
   --danger-bg: #fee2e2;
   --danger-text: #991b1b;
   --danger-solid: #dc2626;
-  --info-bg: #dbeafe;
-  --info-text: #1e40af;
+  --info-bg: #ccfbf1;
+  --info-text: #115e59;
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
   --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
   --radius-md: 10px;
@@ -51,7 +51,10 @@ a {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: linear-gradient(135deg, #0b1f3a 0%, #1e3a8a 60%, #1d4ed8 100%);
+  background:
+    radial-gradient(circle at 18% 18%, rgba(20, 184, 166, 0.22), transparent 42%),
+    radial-gradient(circle at 82% 84%, rgba(245, 158, 11, 0.12), transparent 40%),
+    linear-gradient(135deg, #0f172a 0%, #111827 54%, #134e4a 100%);
 }
 
 .auth-card {
@@ -365,7 +368,7 @@ a {
 .form-select:focus {
   outline: none;
   border-color: var(--brand-accent);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.16);
 }
 
 .btn {
@@ -520,7 +523,7 @@ a {
 .alert-info {
   background: var(--info-bg);
   color: var(--info-text);
-  border: 1px solid #bfdbfe;
+  border: 1px solid #99f6e4;
 }
 
 /* Modals */
@@ -753,9 +756,9 @@ a {
 .landing-shell {
   min-height: 100vh;
   background:
-    radial-gradient(circle at 12% 14%, rgba(37, 99, 235, 0.14), transparent 36%),
-    radial-gradient(circle at 86% 22%, rgba(14, 165, 233, 0.12), transparent 38%),
-    linear-gradient(180deg, #f8fafc 0%, #eff6ff 52%, #f4f7fb 100%);
+    radial-gradient(circle at 12% 14%, rgba(13, 148, 136, 0.12), transparent 38%),
+    radial-gradient(circle at 86% 22%, rgba(245, 158, 11, 0.08), transparent 38%),
+    linear-gradient(180deg, #fafaf9 0%, #f0fdfa 52%, #f5f5f4 100%);
   color: var(--text-primary);
 }
 
@@ -792,12 +795,12 @@ a {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #0b1f3a 0%, #2563eb 100%);
+  background: linear-gradient(135deg, #111827 0%, #0d9488 100%);
   color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 6px 16px rgba(13, 148, 136, 0.25);
 }
 
 .landing-nav-actions {
@@ -830,8 +833,8 @@ a {
   gap: 8px;
   padding: 6px 13px;
   border-radius: 999px;
-  background: #dbeafe;
-  color: #1e3a8a;
+  background: #ccfbf1;
+  color: #115e59;
   font-size: 0.8rem;
   font-weight: 700;
   margin-bottom: 18px;
@@ -843,7 +846,7 @@ a {
   line-height: 1.1;
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: #0b1f3a;
+  color: #111827;
 }
 
 .landing-subtitle {
@@ -888,7 +891,7 @@ a {
 
 .vault-dropzone {
   background: #ffffff;
-  border: 1px solid #dbe4f0;
+  border: 1px solid #d6e4e2;
   border-radius: 22px;
   padding: 20px;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.1);
@@ -898,12 +901,12 @@ a {
 
 .vault-dropzone.stage-hovering {
   transform: translateY(-4px);
-  border-color: #3b82f6;
-  box-shadow: 0 28px 64px rgba(37, 99, 235, 0.18);
+  border-color: #0d9488;
+  box-shadow: 0 28px 64px rgba(13, 148, 136, 0.18);
 }
 
 .vault-dropzone.stage-uploading {
-  border-color: #2563eb;
+  border-color: #0f766e;
 }
 
 .vault-dropzone.stage-sealed {
@@ -941,8 +944,8 @@ a {
 }
 
 .vault-playback-btn:hover {
-  border-color: #2563eb;
-  color: #1d4ed8;
+  border-color: #0d9488;
+  color: #0f766e;
 }
 
 .vault-chip {
@@ -951,8 +954,8 @@ a {
   gap: 6px;
   font-size: 0.78rem;
   font-weight: 700;
-  color: #1e40af;
-  background: #eff6ff;
+  color: #115e59;
+  background: #f0fdfa;
   padding: 5px 10px;
   border-radius: 999px;
 }
@@ -969,7 +972,7 @@ a {
   width: 100%;
   border: 2px dashed #cbd5e1;
   border-radius: 16px;
-  background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
+  background: linear-gradient(180deg, #fafaf9 0%, #f0fdfa 100%);
   padding: 32px 20px 26px;
   display: flex;
   flex-direction: column;
@@ -984,8 +987,8 @@ a {
 }
 
 .vault-dropzone.stage-hovering .vault-interactive-canvas {
-  border-color: #2563eb;
-  background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+  border-color: #0d9488;
+  background: linear-gradient(180deg, #f0fdfa 0%, #ccfbf1 100%);
 }
 
 .vault-dropzone.stage-sealed .vault-interactive-canvas {
@@ -999,7 +1002,7 @@ a {
   width: 240px;
   height: 240px;
   border-radius: 999px;
-  border: 1px dashed rgba(37, 99, 235, 0.22);
+  border: 1px dashed rgba(13, 148, 136, 0.24);
   top: 10px;
   pointer-events: none;
   animation: tv-orbit-spin 22s linear infinite;
@@ -1008,7 +1011,7 @@ a {
 
 .vault-dropzone.stage-uploading .vault-orbit-ring {
   animation: tv-orbit-spin 4s linear infinite;
-  border-color: rgba(37, 99, 235, 0.45);
+  border-color: rgba(13, 148, 136, 0.45);
 }
 
 .vault-folder-scene {
@@ -1101,12 +1104,12 @@ a {
 }
 
 .vault-dropzone.stage-sealed .vault-spark.s2 {
-  background: #2563eb;
+  background: #0d9488;
   animation: tv-spark-2 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards;
 }
 
 .vault-dropzone.stage-sealed .vault-spark.s3 {
-  background: #38bdf8;
+  background: #2dd4bf;
   animation: tv-spark-3 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards;
 }
 
@@ -1116,7 +1119,7 @@ a {
 }
 
 .vault-dropzone.stage-sealed .vault-spark.s5 {
-  background: #60a5fa;
+  background: #f59e0b;
   animation: tv-spark-5 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards;
 }
 
@@ -1158,8 +1161,8 @@ a {
   align-self: flex-start;
   padding: 2px 6px;
   border-radius: 5px;
-  background: #dbeafe;
-  color: #1e40af;
+  background: #ccfbf1;
+  color: #115e59;
   font-size: 0.64rem;
   font-weight: 800;
   text-transform: uppercase;
@@ -1174,7 +1177,7 @@ a {
 
 .doc-line.short {
   width: 60%;
-  background: #bfdbfe;
+  background: #99f6e4;
 }
 
 .vault-folder-pocket {
@@ -1196,7 +1199,7 @@ a {
 .vault-pocket-tab {
   width: 62px;
   height: 14px;
-  background: #1e3a8a;
+  background: #0f766e;
   border-radius: 10px 10px 0 0;
   margin-left: 8px;
 }
@@ -1205,8 +1208,8 @@ a {
   width: 100%;
   height: 70px;
   border-radius: 14px;
-  background: linear-gradient(145deg, #0b1f3a 0%, #1d4ed8 100%);
-  box-shadow: 0 14px 28px rgba(11, 31, 58, 0.28);
+  background: linear-gradient(145deg, #111827 0%, #0f766e 100%);
+  box-shadow: 0 14px 28px rgba(15, 118, 110, 0.26);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1248,14 +1251,14 @@ a {
   width: 220px;
   height: 7px;
   border-radius: 999px;
-  background: #dbeafe;
+  background: #ccfbf1;
   overflow: hidden;
 }
 
 .vault-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #1d4ed8, #38bdf8);
+  background: linear-gradient(90deg, #0f766e, #2dd4bf);
   transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1285,14 +1288,14 @@ a {
 
 .vault-sample-pill:hover,
 .vault-reset-btn:hover {
-  border-color: #2563eb;
-  color: #1d4ed8;
+  border-color: #0d9488;
+  color: #0f766e;
 }
 
 .vault-sample-pill.active {
-  background: #eff6ff;
-  border-color: #2563eb;
-  color: #1e40af;
+  background: #f0fdfa;
+  border-color: #0d9488;
+  color: #115e59;
 }
 
 .landing-features {
@@ -1319,7 +1322,7 @@ a {
 .landing-feature-card h3 {
   margin: 14px 0 8px;
   font-size: 1.02rem;
-  color: #0b1f3a;
+  color: #111827;
 }
 
 .landing-feature-card p {

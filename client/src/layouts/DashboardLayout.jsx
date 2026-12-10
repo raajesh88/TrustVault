@@ -47,7 +47,7 @@ export default function DashboardLayout() {
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
           <div className="sidebar-logo">
-            <FileText size={22} color="#60a5fa" />
+            <FileText size={22} color="#2dd4bf" />
             <span>TrustVault</span>
           </div>
         </div>

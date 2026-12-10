@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
     <linearGradient id="tvShieldGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0b1f3a" />
-      <stop offset="100%" stop-color="#2563eb" />
+      <stop offset="0%" stop-color="#111827" />
+      <stop offset="100%" stop-color="#0d9488" />
     </linearGradient>
   </defs>
   <path
@@ -11,7 +11,7 @@
   />
   <path
     d="M32 9.2L14 16.6V30c0 12.1 7.6 22.5 18 25.5 10.4-3 18-13.4 18-25.5V16.6L32 9.2z"
-    stroke="#93c5fd"
+    stroke="#99f6e4"
     stroke-opacity="0.35"
     stroke-width="1.5"
   />
@@ -22,5 +22,5 @@
     stroke-width="2.8"
     stroke-linecap="round"
   />
-  <circle cx="32" cy="36" r="2.2" fill="#1e3a8a" />
+  <circle cx="32" cy="36" r="2.2" fill="#0f766e" />
 </svg>
