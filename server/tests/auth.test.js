@@ -119,9 +119,15 @@ describe('Phase 2: Authentication, Sessions, CSRF & Input Security', () => {
         confirmPassword: 'StrongPassword!123',
       });
 
+    const sessionBeforeLogin = await agent.get('/api/auth/session');
+    expect(sessionBeforeLogin.status).toBe(200);
+    expect(sessionBeforeLogin.body.authenticated).toBe(false);
+    expect(sessionBeforeLogin.body.user).toBeNull();
+    expect(sessionBeforeLogin.body.csrfToken).toBeDefined();
+
     const loginRes = await agent
       .post('/api/auth/login')
-      .set('X-CSRF-Token', csrfToken)
+      .set('X-CSRF-Token', sessionBeforeLogin.body.csrfToken)
       .send({
         email: 'carol@example.com',
         password: 'StrongPassword!123',
@@ -130,7 +136,12 @@ describe('Phase 2: Authentication, Sessions, CSRF & Input Security', () => {
     expect(loginRes.status).toBe(200);
     expect(loginRes.body.user.email).toBe('carol@example.com');
     expect(loginRes.body.csrfToken).toBeDefined();
-    expect(loginRes.body.csrfToken).not.toBe(csrfToken); // rotated on login
+    expect(loginRes.body.csrfToken).not.toBe(sessionBeforeLogin.body.csrfToken); // rotated on login
+
+    const sessionAfterLogin = await agent.get('/api/auth/session');
+    expect(sessionAfterLogin.status).toBe(200);
+    expect(sessionAfterLogin.body.authenticated).toBe(true);
+    expect(sessionAfterLogin.body.user.email).toBe('carol@example.com');
 
     const setCookieHeader = loginRes.headers['set-cookie']?.join('; ') || '';
     expect(setCookieHeader).toContain('HttpOnly');

@@ -13,14 +13,22 @@ export function AuthProvider({ children }) {
 
   const fetchSessionState = useCallback(async () => {
     try {
-      const res = await api.get('/auth/me');
-      return { user: res.data.user, csrfToken: res.data.csrfToken };
+      const res = await api.get('/auth/session');
+      return {
+        user: res.data.user || null,
+        csrfToken: res.data.csrfToken || '',
+      };
     } catch {
       try {
-        const csrfToken = await refreshCsrfToken();
-        return { user: null, csrfToken };
+        const res = await api.get('/auth/me');
+        return { user: res.data.user, csrfToken: res.data.csrfToken };
       } catch {
-        return { user: null, csrfToken: '' };
+        try {
+          const csrfToken = await refreshCsrfToken();
+          return { user: null, csrfToken };
+        } catch {
+          return { user: null, csrfToken: '' };
+        }
       }
     }
   }, []);

@@ -103,6 +103,11 @@ export default function LoginPage() {
             Create one
           </Link>
         </p>
+        <p style={{ marginTop: 10, marginBottom: 0, textAlign: 'center', fontSize: '0.84rem' }}>
+          <Link to="/" style={{ color: '#64748b' }}>
+            ← Back to TrustVault home
+          </Link>
+        </p>
       </div>
     </div>
   );

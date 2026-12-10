@@ -165,3 +165,16 @@ This log records genuine engineering milestones, AI-assisted outputs, issues dis
 - **What I changed manually:** Defaulted production `STORAGE_PROVIDER` to `gridfs` (in `env.js` and `render.yaml`) while retaining `s3` and `local` support, and verified all 22 backend tests pass.
 - **Why I changed it:** Eliminates Supabase credentials and setup complexity while ensuring uploaded documents remain private, streamed only via backend authorization, and persistent across Render restarts.
 - **Git commit:** Committed on `main` as `"Remove Supabase storage and add private GridFS persistence"`.
+
+---
+
+## Entry 14 — First-Party Vercel Proxy, Template Cleanup, Lint Fixes & Live CORS Diagnosis
+- **Date:** 2026-12-09
+- **Prompt given to AI:** Proxy `/api` requests cleanly through Vercel, remove leftover Vite template assets/warnings, add original TrustVault animations, and diagnose live `404` / `403` deployment failures on Vercel + Render.
+- **What the AI generated:** Added `/api/(.*)` rewrite in `client/vercel.json`, extracted `AuthContext` into `client/src/context/authSessionContext.js`, refactored `useEffect` data-fetching hooks to resolve all `oxlint` warnings, replaced Vite starter `favicon.svg` and deleted unused starter assets (`icons.svg`, `hero.png`, `react.svg`, `vite.svg`), added `tv-*` animations and `prefers-reduced-motion` support in `client/src/styles/theme.css`, and added `GET /` and `GET /favicon.ico` handlers in `server/app.js`.
+- **What was incorrect or incomplete:**
+  1. Extracting `authContext.js` initially collided with `AuthContext.jsx` on Windows' case-insensitive filesystem during `vite build` (`Missing export "AuthProvider"`).
+  2. Live `POST /api/auth/login` through `https://trust-vault-omega-six.vercel.app` returned `403 CORS_DENIED` because Render's `CLIENT_ORIGIN` had a typo (`ttps://` missing `h`) and omitted the production alias `https://trust-vault-omega-six.vercel.app`, and `env.js` did not strip trailing slashes from `CLIENT_ORIGIN` entries.
+- **What I changed manually:** Renamed the context module to `client/src/context/authSessionContext.js` to avoid case collisions, normalized trailing slashes in `server/config/env.js` (`replace(/\/+$/, '')`), updated `CLIENT_ORIGIN` in Render's environment settings, and verified live `/api/auth/csrf-token` (`200`) + `/api/auth/login` (`401 INVALID_CREDENTIALS`, confirming CORS/CSRF/session cookies work end-to-end).
+- **Why I changed it:** Ensures clean production builds across case-insensitive and case-sensitive filesystems, removes starter-template boilerplate, keeps strict CORS allowlist security without accidental slash/typo lockouts, and confirms the live Vercel + Render + MongoDB Atlas deployment works end-to-end.
+- **Git commit:** `314d6ce` (`Proxy /api requests through Vercel to Render backend for first-party cookies`), `6367eb3` (`Fix client lint warnings, custom branding/animations, and API root route`), plus `server/config/env.js` CORS normalization.

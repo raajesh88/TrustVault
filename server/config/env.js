@@ -46,7 +46,7 @@ if (!resolvedSessionSecret) {
 const rawOrigins = process.env.CLIENT_ORIGIN || (isProduction ? '' : 'http://localhost:5173');
 const allowedOrigins = rawOrigins
   .split(',')
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 if (isProduction && allowedOrigins.length === 0) {

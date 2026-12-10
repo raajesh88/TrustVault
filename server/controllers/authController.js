@@ -5,7 +5,7 @@ import { AUDIT_ACTIONS } from '../models/AuditLog.js';
 import { appendAuditLog } from '../services/auditService.js';
 import { ensureCsrfToken, rotateCsrfToken } from '../middleware/csrf.js';
 import { AppError, asyncHandler } from '../utils/errors.js';
-import { loginSchema, registerSchema } from '../utils/validators.js';
+import { isValidObjectId, loginSchema, registerSchema } from '../utils/validators.js';
 
 // Precomputed dummy hash for constant-time login failure when user does not exist
 const DUMMY_PASSWORD_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKxGhu5f0Y2E5e5R6Q7mN9Q0u9yV6nW2y1uK6';
@@ -104,6 +104,33 @@ export const getCurrentUser = asyncHandler(async (req, res) => {
   const csrfToken = ensureCsrfToken(req);
   res.status(200).json({
     user: req.user.toSafeJSON(),
+    csrfToken,
+  });
+});
+
+export const getSessionStatus = asyncHandler(async (req, res) => {
+  const sessionUserId = req.session?.userId;
+  let user = null;
+
+  if (sessionUserId && isValidObjectId(sessionUserId)) {
+    user = await User.findById(sessionUserId);
+    if (!user) {
+      delete req.session.userId;
+      delete req.session.role;
+    }
+  }
+
+  const hadToken = Boolean(req.session?.csrfToken);
+  const csrfToken = ensureCsrfToken(req);
+  if (!hadToken || (!user && sessionUserId)) {
+    await new Promise((resolve, reject) => {
+      req.session.save((err) => (err ? reject(err) : resolve()));
+    });
+  }
+
+  res.status(200).json({
+    authenticated: Boolean(user),
+    user: user ? user.toSafeJSON() : null,
     csrfToken,
   });
 });

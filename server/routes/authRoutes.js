@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   getCsrfToken,
   getCurrentUser,
+  getSessionStatus,
   login,
   logout,
   register,
@@ -15,6 +16,7 @@ export function createAuthRouter() {
   const authLimiter = createAuthLimiter();
 
   router.get('/csrf-token', getCsrfToken);
+  router.get('/session', getSessionStatus);
   router.post('/register', authLimiter, verifyCsrf, register);
   router.post('/login', authLimiter, verifyCsrf, login);
   router.post('/logout', verifyCsrf, logout);
