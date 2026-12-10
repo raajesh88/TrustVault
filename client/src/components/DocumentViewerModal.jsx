@@ -154,7 +154,7 @@ export default function DocumentViewerModal({ documentItem, canDownload = false,
       <div className="modal-panel modal-lg" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3 className="modal-title modal-title-row" title={documentItem.originalName}>
-            <FileText size={18} color="#0f766e" style={{ flexShrink: 0 }} />
+            <FileText size={18} color="#ea580c" style={{ flexShrink: 0 }} />
             <span className="modal-title-text">{documentItem.originalName}</span>
           </h3>
           <div className="modal-header-actions">

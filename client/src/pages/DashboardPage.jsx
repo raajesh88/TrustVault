@@ -107,10 +107,10 @@ export default function DashboardPage() {
           <div className="card">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <h2 style={{ margin: 0, fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Activity size={18} color="#0f766e" />
+                <Activity size={18} color="#ea580c" />
                 Recent Security Activity
               </h2>
-              <Link to="/audit" style={{ color: '#0f766e', fontSize: '0.88rem', fontWeight: 600 }}>
+              <Link to="/audit" style={{ color: '#ea580c', fontSize: '0.88rem', fontWeight: 600 }}>
                 View Full Audit Log →
               </Link>
             </div>

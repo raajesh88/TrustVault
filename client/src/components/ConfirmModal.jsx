@@ -37,7 +37,7 @@ export default function ConfirmModal({
       <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <AlertTriangle size={18} color={danger ? '#dc2626' : '#0f766e'} />
+            <AlertTriangle size={18} color={danger ? '#dc2626' : '#ea580c'} />
             {title}
           </h3>
           <button

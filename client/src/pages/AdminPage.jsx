@@ -79,7 +79,7 @@ export default function AdminPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Shield size={22} color="#0f766e" />
+            <Shield size={22} color="#ea580c" />
             Administrator Console
           </h1>
           <p className="page-desc">
