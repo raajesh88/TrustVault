@@ -125,7 +125,7 @@ export default function DashboardLayout() {
     }
     const timerId = window.setTimeout(() => {
       markInboxSeen();
-    }, 4500);
+    }, 3000);
     return () => window.clearTimeout(timerId);
   }, [location.pathname, newInboxCount, markInboxSeen]);
 
@@ -176,22 +176,27 @@ export default function DashboardLayout() {
               <NavLink
                 key={item.to}
                 to={item.to}
-                onClick={() => setSidebarOpen(false)}
+                onClick={() => {
+                  setSidebarOpen(false);
+                  if (location.pathname === '/inbox' && item.to !== '/inbox' && newInboxCount > 0) {
+                    markInboxSeen();
+                  }
+                }}
                 className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
               >
                 <Icon size={18} />
                 <span>{item.label}</span>
                 {item.hasNew && (
-                  <span
-                    className="nav-signal-dot"
-                    title={`${item.newCount} new shared document(s)`}
-                    aria-label={`${item.newCount} new shared document(s)`}
-                  />
-                )}
-                {item.badge > 0 && (
-                  <span className={`nav-badge ${item.hasNew ? 'nav-badge-alert' : ''}`}>
-                    {item.hasNew ? `${item.newCount} new` : item.badge}
-                  </span>
+                  <>
+                    <span
+                      className="nav-signal-dot"
+                      title={`${item.newCount} new shared document(s)`}
+                      aria-label={`${item.newCount} new shared document(s)`}
+                    />
+                    <span className="nav-badge nav-badge-alert">
+                      {item.newCount} new
+                    </span>
+                  </>
                 )}
               </NavLink>
             );
