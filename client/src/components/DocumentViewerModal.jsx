@@ -153,11 +153,11 @@ export default function DocumentViewerModal({ documentItem, canDownload = false,
     <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="modal-panel modal-lg" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <FileText size={18} color="#0f766e" />
-            {documentItem.originalName}
+          <h3 className="modal-title modal-title-row" title={documentItem.originalName}>
+            <FileText size={18} color="#0f766e" style={{ flexShrink: 0 }} />
+            <span className="modal-title-text">{documentItem.originalName}</span>
           </h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="modal-header-actions">
             {canDownload && (
               <button type="button" className="btn btn-primary btn-sm" onClick={handleDownload}>
                 <Download size={15} />
@@ -171,7 +171,7 @@ export default function DocumentViewerModal({ documentItem, canDownload = false,
               aria-label="Close document preview"
               title="Close (Esc)"
             >
-              <X size={18} />
+              <X size={18} strokeWidth={2.5} />
             </button>
           </div>
         </div>
@@ -205,10 +205,23 @@ export default function DocumentViewerModal({ documentItem, canDownload = false,
             <div className="alert alert-info">
               Inline preview is not supported for this file format in browser.{' '}
               {canDownload
-                ? 'Use the Download button above to save an authorized copy.'
+                ? 'Use the Download button below to save an authorized copy.'
                 : 'Your share permission is VIEW only; downloading is disabled.'}
             </div>
           )}
+        </div>
+
+        <div className="modal-footer">
+          {canDownload && (
+            <button type="button" className="btn btn-primary" onClick={handleDownload}>
+              <Download size={15} />
+              Download
+            </button>
+          )}
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            <X size={15} />
+            Close
+          </button>
         </div>
       </div>
     </div>

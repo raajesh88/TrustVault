@@ -258,14 +258,22 @@ export default function MyDocumentsPage() {
       </div>
 
       {manageDoc && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <div className="modal-panel">
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setManageDoc(null)}
+        >
+          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3 className="modal-title">Active Shares — {manageDoc.originalName}</h3>
+              <h3 className="modal-title modal-title-row" title={manageDoc.originalName}>
+                <span className="modal-title-text">Active Shares — {manageDoc.originalName}</span>
+              </h3>
               <button
                 type="button"
-                className="btn btn-secondary btn-sm"
+                className="modal-close-btn"
                 onClick={() => setManageDoc(null)}
+                aria-label="Close active shares dialog"
               >
                 ✕
               </button>
