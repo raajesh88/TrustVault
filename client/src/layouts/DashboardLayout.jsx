@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import api, { extractErrorMessage } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
+import AmbientVaultBg from '../components/AmbientVaultBg';
 
 function readSeenTimestamp(key) {
   if (!key) return 0;
@@ -210,6 +211,7 @@ export default function DashboardLayout() {
       </aside>
 
       <div className="main-area">
+        <AmbientVaultBg variant="light" />
         <header className="topbar">
           <div className="topbar-left">
             <button

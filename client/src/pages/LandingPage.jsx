@@ -16,6 +16,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import AmbientVaultBg from '../components/AmbientVaultBg';
 
 const SAMPLE_FILES = [
   { name: 'Q4_Financials.pdf', size: '2.4 MB', tag: 'PDF Magic-Byte OK' },
@@ -130,6 +131,7 @@ export default function LandingPage() {
 
   return (
     <div className="landing-shell">
+      <AmbientVaultBg variant="light" />
       <header className="landing-nav">
         <div className="landing-nav-inner">
           <Link to="/" className="landing-brand">

@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { extractErrorMessage } from '../services/api';
+import AmbientVaultBg from '../components/AmbientVaultBg';
 
 export default function LoginPage() {
   const { user, loading, login } = useAuth();
@@ -36,6 +37,7 @@ export default function LoginPage() {
 
   return (
     <div className="auth-shell">
+      <AmbientVaultBg variant="dark" />
       <div className="auth-card">
         <div className="auth-brand">
           <div className="auth-brand-icon">

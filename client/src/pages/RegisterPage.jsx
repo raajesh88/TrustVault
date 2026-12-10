@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ShieldPlus } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { extractErrorMessage } from '../services/api';
+import AmbientVaultBg from '../components/AmbientVaultBg';
 
 export default function RegisterPage() {
   const { user, loading, register } = useAuth();
@@ -47,6 +48,7 @@ export default function RegisterPage() {
 
   return (
     <div className="auth-shell">
+      <AmbientVaultBg variant="dark" />
       <div className="auth-card">
         <div className="auth-brand">
           <div className="auth-brand-icon">
