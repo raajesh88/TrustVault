@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -7,6 +7,8 @@ import {
   FileCheck2,
   FileLock2,
   Lock,
+  Pause,
+  Play,
   RotateCcw,
   ShieldCheck,
   ShieldOff,
@@ -30,48 +32,97 @@ const PIPELINE_STEPS = [
 export default function LandingPage() {
   const { user, loading } = useAuth();
   const [stage, setStage] = useState('idle'); // idle | hovering | uploading | sealed
-  const [selectedSample, setSelectedSample] = useState(SAMPLE_FILES[0]);
+  const [sampleIndex, setSampleIndex] = useState(0);
+  const [customSample, setCustomSample] = useState(null);
   const [progress, setProgress] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [auditSeq, setAuditSeq] = useState(41);
   const timersRef = useRef([]);
 
-  const clearTimers = () => {
+  const selectedSample = customSample || SAMPLE_FILES[sampleIndex];
+
+  const clearTimers = useCallback(() => {
     timersRef.current.forEach((id) => clearTimeout(id));
     timersRef.current = [];
-  };
+  }, []);
 
-  useEffect(() => clearTimers, []);
+  const runUploadCycle = useCallback(
+    (sampleOverride = null, advanceSampleAfter = false) => {
+      clearTimers();
+      if (sampleOverride) {
+        setCustomSample(sampleOverride);
+      }
+      setStage('hovering');
+      setProgress(0);
+      setStepIndex(0);
+
+      timersRef.current.push(
+        setTimeout(() => {
+          setStage('uploading');
+          setProgress(22);
+          setStepIndex(0);
+        }, 550),
+        setTimeout(() => {
+          setProgress(60);
+          setStepIndex(1);
+        }, 1050),
+        setTimeout(() => {
+          setProgress(92);
+          setStepIndex(2);
+        }, 1550),
+        setTimeout(() => {
+          setProgress(100);
+          setAuditSeq((seq) => seq + 1);
+          setStage('sealed');
+        }, 2050)
+      );
+
+      if (advanceSampleAfter) {
+        timersRef.current.push(
+          setTimeout(() => {
+            setCustomSample(null);
+            setSampleIndex((idx) => (idx + 1) % SAMPLE_FILES.length);
+            setProgress(0);
+            setStepIndex(0);
+            setStage('idle');
+          }, 3950)
+        );
+      }
+    },
+    [clearTimers]
+  );
+
+  useEffect(() => {
+    if (!autoPlay) return undefined;
+    if (stage !== 'idle') return undefined;
+
+    const timerId = setTimeout(() => {
+      runUploadCycle(null, true);
+    }, 850);
+
+    return () => clearTimeout(timerId);
+  }, [autoPlay, stage, runUploadCycle]);
+
+  useEffect(() => clearTimers, [clearTimers]);
 
   if (!loading && user) {
     return <Navigate to="/dashboard" replace />;
   }
 
-  const startUploadDemo = (sample = selectedSample) => {
-    if (stage === 'uploading') return;
-    clearTimers();
-    setSelectedSample(sample);
-    setStage('uploading');
-    setProgress(18);
-    setStepIndex(0);
-
-    timersRef.current.push(
-      setTimeout(() => {
-        setProgress(56);
-        setStepIndex(1);
-      }, 420),
-      setTimeout(() => {
-        setProgress(88);
-        setStepIndex(2);
-      }, 900),
-      setTimeout(() => {
-        setProgress(100);
-        setStage('sealed');
-      }, 1400)
-    );
+  const handleToggleAutoPlay = () => {
+    if (autoPlay) {
+      clearTimers();
+      setAutoPlay(false);
+    } else {
+      setAutoPlay(true);
+      setStage('idle');
+    }
   };
 
-  const resetDemo = () => {
+  const handleReset = () => {
     clearTimers();
+    setCustomSample(null);
     setProgress(0);
     setStepIndex(0);
     setStage('idle');
@@ -142,15 +193,12 @@ export default function LandingPage() {
           <div className="landing-stage-wrap">
             <div
               className={`vault-dropzone stage-${stage}`}
-              onMouseEnter={() => {
-                if (stage === 'idle') setStage('hovering');
-              }}
-              onMouseLeave={() => {
-                if (stage === 'hovering') setStage('idle');
-              }}
               onDragOver={(e) => {
                 e.preventDefault();
-                if (stage === 'idle') setStage('hovering');
+                if (stage === 'idle') {
+                  clearTimers();
+                  setStage('hovering');
+                }
               }}
               onDragLeave={() => {
                 if (stage === 'hovering') setStage('idle');
@@ -159,30 +207,59 @@ export default function LandingPage() {
                 e.preventDefault();
                 const dropped = e.dataTransfer?.files?.[0];
                 if (dropped) {
-                  startUploadDemo({
-                    name: dropped.name,
-                    size: `${Math.max(1, Math.round(dropped.size / 1024))} KB`,
-                    tag: 'Signature Checked',
-                  });
+                  runUploadCycle(
+                    {
+                      name: dropped.name,
+                      size: `${Math.max(1, Math.round(dropped.size / 1024))} KB`,
+                      tag: 'Signature Checked',
+                    },
+                    autoPlay
+                  );
                 } else {
-                  startUploadDemo();
+                  runUploadCycle(null, autoPlay);
                 }
               }}
             >
               <div className="vault-dropzone-head">
                 <span className="vault-chip">
-                  <Sparkles size={13} /> Interactive Vault Preview
+                  <Sparkles size={13} /> Live Vault Motion
                 </span>
-                <span className="vault-state-tag">{stage.toUpperCase()}</span>
+                <div className="vault-head-controls">
+                  <button
+                    type="button"
+                    className="vault-playback-btn"
+                    onClick={handleToggleAutoPlay}
+                    aria-label={autoPlay ? 'Pause upload preview loop' : 'Play upload preview loop'}
+                  >
+                    {autoPlay ? <Pause size={12} /> : <Play size={12} />}
+                    {autoPlay ? 'Playing' : 'Paused'}
+                  </button>
+                  <span className="vault-state-tag">{stage.toUpperCase()}</span>
+                </div>
               </div>
 
               <button
                 type="button"
                 className="vault-interactive-canvas"
-                onClick={() => (stage === 'sealed' ? resetDemo() : startUploadDemo())}
-                aria-label="Play interactive document vault upload animation"
+                onClick={() => runUploadCycle(null, autoPlay)}
+                aria-label="Replay TrustVault upload animation"
               >
                 <div className="vault-orbit-ring" aria-hidden="true" />
+
+                <div className="vault-sparkles" aria-hidden="true">
+                  <span className="vault-spark s1" />
+                  <span className="vault-spark s2" />
+                  <span className="vault-spark s3" />
+                  <span className="vault-spark s4" />
+                  <span className="vault-spark s5" />
+                  <span className="vault-spark s6" />
+                </div>
+
+                {stage === 'sealed' && (
+                  <div className="vault-sealed-badge" aria-hidden="true">
+                    <ShieldCheck size={14} /> Audit #{auditSeq} · Sealed
+                  </div>
+                )}
 
                 <div className="vault-folder-scene" aria-hidden="true">
                   <div className="vault-doc-card doc-left">
@@ -221,8 +298,8 @@ export default function LandingPage() {
                   )}
                   {stage === 'hovering' && (
                     <>
-                      <strong>Release to validate &amp; lock "{selectedSample.name}"</strong>
-                      <span>Ready for magic-byte verification</span>
+                      <strong>Preparing &ldquo;{selectedSample.name}&rdquo; for verification</strong>
+                      <span>Validating extension, MIME &amp; magic bytes</span>
                     </>
                   )}
                   {stage === 'uploading' && (
@@ -243,7 +320,7 @@ export default function LandingPage() {
                     <>
                       <strong>Sealed privately in GridFS Vault</strong>
                       <span>
-                        {selectedSample.name} · {selectedSample.tag} · Audit Trail Recorded
+                        {selectedSample.name} · {selectedSample.tag}
                       </span>
                     </>
                   )}
@@ -251,21 +328,25 @@ export default function LandingPage() {
               </button>
 
               <div className="vault-sample-bar">
-                {SAMPLE_FILES.map((sample) => {
-                  const active = selectedSample.name === sample.name;
+                {SAMPLE_FILES.map((sample, idx) => {
+                  const active = !customSample && sampleIndex === idx;
                   return (
                     <button
                       key={sample.name}
                       type="button"
                       className={`vault-sample-pill ${active ? 'active' : ''}`}
-                      onClick={() => startUploadDemo(sample)}
+                      onClick={() => {
+                        setCustomSample(null);
+                        setSampleIndex(idx);
+                        runUploadCycle(null, autoPlay);
+                      }}
                     >
                       {sample.name}
                     </button>
                   );
                 })}
                 {stage === 'sealed' && (
-                  <button type="button" className="vault-reset-btn" onClick={resetDemo}>
+                  <button type="button" className="vault-reset-btn" onClick={handleReset}>
                     <RotateCcw size={13} /> Reset
                   </button>
                 )}
