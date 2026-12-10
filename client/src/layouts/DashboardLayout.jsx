@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   FileText,
   FolderLock,
+  Inbox,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -10,14 +11,29 @@ import {
   Shield,
   ShieldCheck,
   UserCircle,
-  Users,
 } from 'lucide-react';
+import api from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [inboxCount, setInboxCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/documents/shared-with-me')
+      .then((res) => {
+        if (active) setInboxCount(res.data.documents?.length || 0);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [location.pathname]);
 
   const handleLogout = async () => {
     await logout();
@@ -27,7 +43,7 @@ export default function DashboardLayout() {
   const navItems = [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/documents', label: 'My Documents', icon: FolderLock },
-    { to: '/shared', label: 'Shared With Me', icon: Users },
+    { to: '/inbox', label: 'Inbox', icon: Inbox, badge: inboxCount },
     { to: '/share', label: 'Share Document', icon: Share2 },
     { to: '/audit', label: 'Audit Logs', icon: ShieldCheck },
     { to: '/profile', label: 'Profile', icon: UserCircle },
@@ -64,6 +80,7 @@ export default function DashboardLayout() {
               >
                 <Icon size={18} />
                 <span>{item.label}</span>
+                {item.badge > 0 && <span className="nav-badge">{item.badge}</span>}
               </NavLink>
             );
           })}

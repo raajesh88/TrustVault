@@ -44,7 +44,8 @@ export default function App() {
             >
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/documents" element={<MyDocumentsPage />} />
-              <Route path="/shared" element={<SharedWithMePage />} />
+              <Route path="/inbox" element={<SharedWithMePage />} />
+              <Route path="/shared" element={<Navigate to="/inbox" replace />} />
               <Route path="/share" element={<ShareDocumentPage />} />
               <Route path="/audit" element={<AuditLogsPage />} />
               <Route path="/profile" element={<ProfilePage />} />

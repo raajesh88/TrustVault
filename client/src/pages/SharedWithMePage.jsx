@@ -43,9 +43,9 @@ export default function SharedWithMePage() {
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Shared With Me</h1>
+          <h1 className="page-title">Inbox</h1>
           <p className="page-desc">
-            Documents explicitly shared with your account. Permissions are enforced server-side on every request.
+            Documents shared with your account appear here. Permissions are enforced server-side on every request.
           </p>
         </div>
       </div>
@@ -57,7 +57,7 @@ export default function SharedWithMePage() {
           <p style={{ margin: 0 }}>Loading shared documents...</p>
         ) : items.length === 0 ? (
           <p style={{ margin: 0, color: '#64748b' }}>
-            No documents are currently shared with you.
+            Your inbox is empty — no documents are currently shared with you.
           </p>
         ) : (
           <div className="table-wrap">

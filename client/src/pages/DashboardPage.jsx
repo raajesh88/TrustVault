@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, FileLock2, Share2, ShieldCheck, Users } from 'lucide-react';
+import { Activity, FileLock2, Inbox, Share2, ShieldCheck } from 'lucide-react';
 import api, { extractErrorMessage } from '../services/api';
 import { formatDateTime } from '../services/format';
 
@@ -83,15 +83,15 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="stat-card">
+            <Link to="/inbox" className="stat-card">
               <div>
-                <div className="stat-label">Shared With Me</div>
+                <div className="stat-label">Inbox (Shared With Me)</div>
                 <div className="stat-value">{stats.documentsSharedWithMe}</div>
               </div>
               <div className="stat-icon">
-                <Users size={20} />
+                <Inbox size={20} />
               </div>
-            </div>
+            </Link>
 
             <div className="stat-card">
               <div>
