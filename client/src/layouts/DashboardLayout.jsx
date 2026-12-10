@@ -216,7 +216,7 @@ export default function DashboardLayout() {
       </aside>
 
       <div className="main-area">
-        <AmbientVaultBg variant="light" />
+        <AmbientVaultBg variant="workspace" />
         <header className="topbar">
           <div className="topbar-left">
             <button
