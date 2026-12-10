@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  BellRing,
   FileText,
   FolderLock,
   Inbox,
@@ -12,28 +13,120 @@ import {
   ShieldCheck,
   UserCircle,
 } from 'lucide-react';
-import api from '../services/api';
+import api, { extractErrorMessage } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
+
+function readSeenTimestamp(key) {
+  if (!key) return 0;
+  try {
+    const raw = window.localStorage.getItem(key);
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeSeenTimestamp(key, value) {
+  if (!key) return;
+  try {
+    window.localStorage.setItem(key, String(value));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [inboxCount, setInboxCount] = useState(0);
+
+  const seenStorageKey = user?.id ? `trustvault_inbox_seen_${user.id}` : null;
+  const [inboxDocs, setInboxDocs] = useState([]);
+  const [inboxLoading, setInboxLoading] = useState(true);
+  const [inboxError, setInboxError] = useState('');
+  const [seenAt, setSeenAt] = useState(() => readSeenTimestamp(seenStorageKey));
+
+  const fetchSharedInbox = useCallback(async () => {
+    const res = await api.get('/documents/shared-with-me');
+    return res.data.documents || [];
+  }, []);
+
+  const refreshInbox = useCallback(async () => {
+    setInboxLoading(true);
+    setInboxError('');
+    try {
+      const docs = await fetchSharedInbox();
+      setInboxDocs(docs);
+    } catch (err) {
+      setInboxError(extractErrorMessage(err, 'Failed to load inbox documents'));
+    } finally {
+      setInboxLoading(false);
+    }
+  }, [fetchSharedInbox]);
 
   useEffect(() => {
     let active = true;
-    api
-      .get('/documents/shared-with-me')
-      .then((res) => {
-        if (active) setInboxCount(res.data.documents?.length || 0);
-      })
-      .catch(() => {});
+
+    const syncInbox = () => {
+      fetchSharedInbox()
+        .then((docs) => {
+          if (!active) return;
+          setInboxDocs(docs);
+          setInboxError('');
+          setInboxLoading(false);
+        })
+        .catch((err) => {
+          if (!active) return;
+          setInboxError(extractErrorMessage(err, 'Failed to load inbox documents'));
+          setInboxLoading(false);
+        });
+    };
+
+    syncInbox();
+    const intervalId = window.setInterval(syncInbox, 15000);
+    window.addEventListener('focus', syncInbox);
+
     return () => {
       active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncInbox);
     };
-  }, [location.pathname]);
+  }, [fetchSharedInbox, location.pathname]);
+
+  const newShareIds = useMemo(() => {
+    const ids = new Set();
+    for (const doc of inboxDocs) {
+      const sharedMs = new Date(doc.sharedAt).getTime();
+      if (Number.isFinite(sharedMs) && sharedMs > seenAt) {
+        ids.add(doc.shareId);
+      }
+    }
+    return ids;
+  }, [inboxDocs, seenAt]);
+
+  const newInboxCount = newShareIds.size;
+
+  const markInboxSeen = useCallback(() => {
+    const latestSharedMs = inboxDocs.reduce((maxMs, doc) => {
+      const ms = new Date(doc.sharedAt).getTime();
+      return Number.isFinite(ms) && ms > maxMs ? ms : maxMs;
+    }, 0);
+    const nextSeen = Math.max(Date.now(), latestSharedMs);
+    writeSeenTimestamp(seenStorageKey, nextSeen);
+    setSeenAt(nextSeen);
+  }, [inboxDocs, seenStorageKey]);
+
+  useEffect(() => {
+    if (location.pathname !== '/inbox' || newInboxCount === 0) {
+      return undefined;
+    }
+    const timerId = window.setTimeout(() => {
+      markInboxSeen();
+    }, 4500);
+    return () => window.clearTimeout(timerId);
+  }, [location.pathname, newInboxCount, markInboxSeen]);
 
   const handleLogout = async () => {
     await logout();
@@ -43,7 +136,14 @@ export default function DashboardLayout() {
   const navItems = [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/documents', label: 'My Documents', icon: FolderLock },
-    { to: '/inbox', label: 'Inbox', icon: Inbox, badge: inboxCount },
+    {
+      to: '/inbox',
+      label: 'Inbox',
+      icon: Inbox,
+      badge: inboxDocs.length,
+      hasNew: newInboxCount > 0,
+      newCount: newInboxCount,
+    },
     { to: '/share', label: 'Share Document', icon: Share2 },
     { to: '/audit', label: 'Audit Logs', icon: ShieldCheck },
     { to: '/profile', label: 'Profile', icon: UserCircle },
@@ -80,7 +180,18 @@ export default function DashboardLayout() {
               >
                 <Icon size={18} />
                 <span>{item.label}</span>
-                {item.badge > 0 && <span className="nav-badge">{item.badge}</span>}
+                {item.hasNew && (
+                  <span
+                    className="nav-signal-dot"
+                    title={`${item.newCount} new shared document(s)`}
+                    aria-label={`${item.newCount} new shared document(s)`}
+                  />
+                )}
+                {item.badge > 0 && (
+                  <span className={`nav-badge ${item.hasNew ? 'nav-badge-alert' : ''}`}>
+                    {item.hasNew ? `${item.newCount} new` : item.badge}
+                  </span>
+                )}
               </NavLink>
             );
           })}
@@ -113,14 +224,42 @@ export default function DashboardLayout() {
               Secure Document Sharing System
             </span>
           </div>
-          <span className={`badge ${user?.role === 'admin' ? 'badge-warning' : 'badge-info'}`}>
-            <span className="status-dot" aria-hidden="true" />
-            {user?.role === 'admin' ? 'Administrator' : 'Authenticated Session'}
-          </span>
+
+          <div className="topbar-right">
+            {newInboxCount > 0 && location.pathname !== '/inbox' && (
+              <button
+                type="button"
+                className="inbox-signal-pill"
+                onClick={() => navigate('/inbox')}
+              >
+                <span className="signal-pulse-dot" aria-hidden="true" />
+                <BellRing size={14} />
+                <span>
+                  {newInboxCount === 1
+                    ? '1 new document in Inbox'
+                    : `${newInboxCount} new documents in Inbox`}
+                </span>
+              </button>
+            )}
+            <span className={`badge ${user?.role === 'admin' ? 'badge-warning' : 'badge-info'}`}>
+              <span className="status-dot" aria-hidden="true" />
+              {user?.role === 'admin' ? 'Administrator' : 'Authenticated Session'}
+            </span>
+          </div>
         </header>
 
         <main className="page-content">
-          <Outlet />
+          <Outlet
+            context={{
+              inboxDocs,
+              inboxLoading,
+              inboxError,
+              newShareIds,
+              newInboxCount,
+              refreshInbox,
+              markInboxSeen,
+            }}
+          />
         </main>
       </div>
     </div>
